@@ -1,3 +1,9 @@
+> **Musik** is a modified copy of [Amperfy](https://github.com/BLeeEZ/amperfy) by Maximilian Bauer,
+> changed by TheBeachLab from 24 December 2026 on and distributed under the same licence, GPL 3
+> (see `LICENSE`). Branch `master` is Amperfy unchanged; Musik is the branch `musik`.
+>
+> What differs: its own name, identifier and icon, and no CarPlay yet.
+
 # ![Logo](.github/Icon-40.png) Amperfy
 
 ## Basics

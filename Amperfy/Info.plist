@@ -4,10 +4,12 @@
 <dict>
 	<key>BGTaskSchedulerPermittedIdentifiers</key>
 	<array>
-		<string>de.familie-zimba.Amperfy.RefreshTask</string>
+		<string>musik.beachlab.org.RefreshTask</string>
 	</array>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
+	<key>CFBundleDisplayName</key>
+	<string>Musik</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -26,10 +28,10 @@
 			<key>CFBundleTypeRole</key>
 			<string>Editor</string>
 			<key>CFBundleURLName</key>
-			<string>de.familie-zimba.Amperfy</string>
+			<string>musik.beachlab.org</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>amperfy</string>
+				<string>musik</string>
 			</array>
 		</dict>
 	</array>
@@ -39,9 +41,9 @@
 	<array>
 		<dict>
 			<key>INAlternativeAppName</key>
-			<string>Amperfy Music</string>
+			<string>Musik</string>
 			<key>INAlternativeAppNamePronunciationHint</key>
-			<string>amperfy music</string>
+			<string>musik</string>
 		</dict>
 	</array>
 	<key>INIntentsSupported</key>

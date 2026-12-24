@@ -211,6 +211,7 @@
 		50BE5D4E2850F4C900156FC6 /* PlayerDataTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 50F81E9123BD29BB00EAAC3E /* PlayerDataTest.swift */; };
 		50BE5D4F2850F4C900156FC6 /* AlbumTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 50F81E8723BB29CD00EAAC3E /* AlbumTest.swift */; };
 		50BE5D522850F4D700156FC6 /* HelperTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 50B798B323B8664700551E62 /* HelperTest.swift */; };
+		27AAD3DD54C78290206CB00B /* MusikIdentityTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 313EC8A640D1D5BA94B64D4E /* MusikIdentityTest.swift */; };
 		50BE5D532850F4E700156FC6 /* MusicPlayerTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5095F98B23C8389E008B0805 /* MusicPlayerTest.swift */; };
 		50BE5D542850F4E700156FC6 /* SubsonicVersionTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 50E964AE25E8E25E00E3210F /* SubsonicVersionTest.swift */; };
 		50BE5D552850F4E700156FC6 /* UtilitiesTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5090963726496A9500DD9826 /* UtilitiesTest.swift */; };
@@ -544,6 +545,7 @@
 		641708592C13BF5100BA2619 /* Haptics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 641708582C13BF5100BA2619 /* Haptics.swift */; };
 		A1C400000000000000000102 /* AmperfyGreen.icon in Resources */ = {isa = PBXBuildFile; fileRef = A1C400000000000000000002 /* AmperfyGreen.icon */; };
 		A1C400000000000000000103 /* AmperfyOrange.icon in Resources */ = {isa = PBXBuildFile; fileRef = A1C400000000000000000003 /* AmperfyOrange.icon */; };
+		646C2EF2A730C2EC22EDEF23 /* Musik.icon in Resources */ = {isa = PBXBuildFile; fileRef = 593D52644BA4D3A94492DE0A /* Musik.icon */; };
 		A1C400000000000000000104 /* AmperfyPurple.icon in Resources */ = {isa = PBXBuildFile; fileRef = A1C400000000000000000004 /* AmperfyPurple.icon */; };
 		A1C400000000000000000105 /* AmperfyRed.icon in Resources */ = {isa = PBXBuildFile; fileRef = A1C400000000000000000005 /* AmperfyRed.icon */; };
 		A1C400000000000000000106 /* AmperfyYellow.icon in Resources */ = {isa = PBXBuildFile; fileRef = A1C400000000000000000006 /* AmperfyYellow.icon */; };
@@ -986,6 +988,7 @@
 		50B798AE23B7ED6200551E62 /* CoreDataSeeder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoreDataSeeder.swift; sourceTree = "<group>"; };
 		50B798B123B7F51000551E62 /* PlaylistTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaylistTest.swift; sourceTree = "<group>"; };
 		50B798B323B8664700551E62 /* HelperTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HelperTest.swift; sourceTree = "<group>"; };
+		313EC8A640D1D5BA94B64D4E /* MusikIdentityTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MusikIdentityTest.swift; sourceTree = "<group>"; };
 		50BA92EC21CBF45D00E5901D /* AlbumParserDelegate.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AlbumParserDelegate.swift; sourceTree = "<group>"; };
 		50BA92ED21CBF45D00E5901D /* ArtistParserDelegate.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ArtistParserDelegate.swift; sourceTree = "<group>"; };
 		50BA92EE21CBF45D00E5901D /* LoginCredentials.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = LoginCredentials.swift; sourceTree = "<group>"; };
@@ -1194,6 +1197,7 @@
 		64C433822E1391FA0082A165 /* Amperfy v46.xcdatamodel */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcdatamodel; path = "Amperfy v46.xcdatamodel"; sourceTree = "<group>"; };
 		A1C400000000000000000002 /* AmperfyGreen.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = AmperfyGreen.icon; sourceTree = "<group>"; };
 		A1C400000000000000000003 /* AmperfyOrange.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = AmperfyOrange.icon; sourceTree = "<group>"; };
+		593D52644BA4D3A94492DE0A /* Musik.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = Musik.icon; sourceTree = "<group>"; };
 		A1C400000000000000000004 /* AmperfyPurple.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = AmperfyPurple.icon; sourceTree = "<group>"; };
 		A1C400000000000000000005 /* AmperfyRed.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = AmperfyRed.icon; sourceTree = "<group>"; };
 		A1C400000000000000000006 /* AmperfyYellow.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = AmperfyYellow.icon; sourceTree = "<group>"; };
@@ -1857,6 +1861,7 @@
 				50D7709E2E4F1D1C0075D3BF /* AmperfyAppIcon.icon */,
 				A1C400000000000000000002 /* AmperfyGreen.icon */,
 				A1C400000000000000000003 /* AmperfyOrange.icon */,
+				593D52644BA4D3A94492DE0A /* Musik.icon */,
 				A1C400000000000000000004 /* AmperfyPurple.icon */,
 				A1C400000000000000000005 /* AmperfyRed.icon */,
 				A1C400000000000000000006 /* AmperfyYellow.icon */,
@@ -2213,6 +2218,7 @@
 				5095F98D23CA948A008B0805 /* Player */,
 				5095F98E23CA949C008B0805 /* Storage */,
 				50B798B323B8664700551E62 /* HelperTest.swift */,
+				313EC8A640D1D5BA94B64D4E /* MusikIdentityTest.swift */,
 			);
 			path = Cases;
 			sourceTree = "<group>";
@@ -2454,6 +2460,7 @@
 				50D7709F2E4F1D1C0075D3BF /* AmperfyAppIcon.icon in Resources */,
 				A1C400000000000000000102 /* AmperfyGreen.icon in Resources */,
 				A1C400000000000000000103 /* AmperfyOrange.icon in Resources */,
+				646C2EF2A730C2EC22EDEF23 /* Musik.icon in Resources */,
 				A1C400000000000000000104 /* AmperfyPurple.icon in Resources */,
 				A1C400000000000000000105 /* AmperfyRed.icon in Resources */,
 				A1C400000000000000000106 /* AmperfyYellow.icon in Resources */,
@@ -2974,6 +2981,7 @@
 				50BE5D892850F50F00156FC6 /* AuthParserTest.swift in Sources */,
 				50BE5D482850F4C900156FC6 /* PlaylistTest.swift in Sources */,
 				50BE5D522850F4D700156FC6 /* HelperTest.swift in Sources */,
+				27AAD3DD54C78290206CB00B /* MusikIdentityTest.swift in Sources */,
 				50BE5D6B2850F4FB00156FC6 /* SsGenreParserTest.swift in Sources */,
 				50BE5D542850F4E700156FC6 /* SubsonicVersionTest.swift in Sources */,
 				50BE5D742850F4FB00156FC6 /* SsAlbumMultidiscExample1ParserTest.swift in Sources */,
@@ -3100,7 +3108,7 @@
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				COPY_PHASE_STRIP = NO;
 				DEBUG_INFORMATION_FORMAT = dwarf;
-				DEVELOPMENT_TEAM = U3R6D65S8W;
+				DEVELOPMENT_TEAM = MX9PJX2XM5;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
@@ -3168,7 +3176,7 @@
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				COPY_PHASE_STRIP = NO;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
-				DEVELOPMENT_TEAM = U3R6D65S8W;
+				DEVELOPMENT_TEAM = MX9PJX2XM5;
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
@@ -3196,8 +3204,8 @@
 		5083860D21C5965E00C4BB32 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				"ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES[sdk=iphone*]" = "AmperfyGreen AmperfyOrange AmperfyPurple AmperfyRed AmperfyYellow AmperfyMusicBlue AmperfyMusicGreen AmperfyMusicOrange AmperfyMusicPurple AmperfyMusicRed AmperfyMusicYellow AmperfyPink AmperfyMusicPink AmperfyMusicSingle AmperfyMusicSingleGradient AmperfyTeal AmperfyMusicTeal";
-				ASSETCATALOG_COMPILER_APPICON_NAME = AmperfyAppIcon;
+				"ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES[sdk=iphone*]" = "AmperfyAppIcon AmperfyGreen AmperfyOrange AmperfyPurple AmperfyRed AmperfyYellow AmperfyMusicBlue AmperfyMusicGreen AmperfyMusicOrange AmperfyMusicPurple AmperfyMusicRed AmperfyMusicYellow AmperfyPink AmperfyMusicPink AmperfyMusicSingle AmperfyMusicSingleGradient AmperfyTeal AmperfyMusicTeal";
+				ASSETCATALOG_COMPILER_APPICON_NAME = Musik;
 				CODE_SIGN_ENTITLEMENTS = Amperfy/Amperfy.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
@@ -3210,7 +3218,7 @@
 				);
 				MARKETING_VERSION = 2.1.2;
 				"MARKETING_VERSION[sdk=macosx*]" = 2.1.2;
-				PRODUCT_BUNDLE_IDENTIFIER = "de.familie-zimba.amperfy-music";
+				PRODUCT_BUNDLE_IDENTIFIER = musik.beachlab.org;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -3236,8 +3244,8 @@
 		5083860E21C5965E00C4BB32 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				"ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES[sdk=iphone*]" = "AmperfyGreen AmperfyOrange AmperfyPurple AmperfyRed AmperfyYellow AmperfyMusicBlue AmperfyMusicGreen AmperfyMusicOrange AmperfyMusicPurple AmperfyMusicRed AmperfyMusicYellow AmperfyPink AmperfyMusicPink AmperfyMusicSingle AmperfyMusicSingleGradient AmperfyTeal AmperfyMusicTeal";
-				ASSETCATALOG_COMPILER_APPICON_NAME = AmperfyAppIcon;
+				"ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES[sdk=iphone*]" = "AmperfyAppIcon AmperfyGreen AmperfyOrange AmperfyPurple AmperfyRed AmperfyYellow AmperfyMusicBlue AmperfyMusicGreen AmperfyMusicOrange AmperfyMusicPurple AmperfyMusicRed AmperfyMusicYellow AmperfyPink AmperfyMusicPink AmperfyMusicSingle AmperfyMusicSingleGradient AmperfyTeal AmperfyMusicTeal";
+				ASSETCATALOG_COMPILER_APPICON_NAME = Musik;
 				CODE_SIGN_ENTITLEMENTS = Amperfy/Amperfy.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
@@ -3250,7 +3258,7 @@
 				);
 				MARKETING_VERSION = 2.1.2;
 				"MARKETING_VERSION[sdk=macosx*]" = 2.1.2;
-				PRODUCT_BUNDLE_IDENTIFIER = "de.familie-zimba.amperfy-music";
+				PRODUCT_BUNDLE_IDENTIFIER = musik.beachlab.org;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -3298,7 +3306,7 @@
 				MARKETING_VERSION = 1.0;
 				MODULE_VERIFIER_SUPPORTED_LANGUAGES = "objective-c objective-c++";
 				MODULE_VERIFIER_SUPPORTED_LANGUAGE_STANDARDS = "gnu11 gnu++17";
-				PRODUCT_BUNDLE_IDENTIFIER = "de.familie-zimba.amperfy-music.AmperfyKit";
+				PRODUCT_BUNDLE_IDENTIFIER = musik.beachlab.org.AmperfyKit;
 				PRODUCT_NAME = AmperfyKit;
 				SKIP_INSTALL = YES;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -3349,7 +3357,7 @@
 				MARKETING_VERSION = 1.0;
 				MODULE_VERIFIER_SUPPORTED_LANGUAGES = "objective-c objective-c++";
 				MODULE_VERIFIER_SUPPORTED_LANGUAGE_STANDARDS = "gnu11 gnu++17";
-				PRODUCT_BUNDLE_IDENTIFIER = "de.familie-zimba.amperfy-music.AmperfyKit";
+				PRODUCT_BUNDLE_IDENTIFIER = musik.beachlab.org.AmperfyKit;
 				PRODUCT_NAME = AmperfyKit;
 				SKIP_INSTALL = YES;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -3384,7 +3392,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = "de.familie-zimba.AmpertyKitTests";
+				PRODUCT_BUNDLE_IDENTIFIER = musik.beachlab.org.AmperfyKitTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = YES;
@@ -3416,7 +3424,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = "de.familie-zimba.AmpertyKitTests";
+				PRODUCT_BUNDLE_IDENTIFIER = musik.beachlab.org.AmperfyKitTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = YES;

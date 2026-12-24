@@ -227,7 +227,7 @@ final class SubsonicServerApi: URLCleanser, Sendable {
 
     urlComp.addQueryItem(name: "u", value: username)
     urlComp.addQueryItem(name: "v", value: version.description)
-    urlComp.addQueryItem(name: "c", value: "Amperfy")
+    urlComp.addQueryItem(name: "c", value: "Musik")
 
     if version < SubsonicVersion.authenticationTokenRequiredServerApi {
       urlComp.addQueryItem(name: "p", value: password)
