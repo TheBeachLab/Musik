@@ -2,8 +2,8 @@
 //  SubsonicAnswer.swift
 //  AmperfyKit
 //
-//  Created on 24.12.26.
-//  Copyright (c) 2026 Maximilian Bauer. All rights reserved.
+//  Created by TheBeachLab on 24.12.26.
+//  Copyright (c) 2026 TheBeachLab. All rights reserved.
 //
 //  This program is free software: you can redistribute it and/or modify
 //  it under the terms of the GNU General Public License as published by

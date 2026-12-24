@@ -67,6 +67,7 @@ extension ResponseError {
 enum OpenSubsonicExtension: String {
   case songLyrics
   case transcodeOffset
+  case formPost
 }
 
 // MARK: - OpenSubsonicExtensionsSupport
@@ -119,11 +120,15 @@ final class SubsonicServerApi: URLCleanser, Sendable {
   private let credentials = Atomic<LoginCredentials?>(wrappedValue: nil)
   private let openSubsonicExtensionsSupport =
     Atomic<OpenSubsonicExtensionsSupport?>(wrappedValue: nil)
+  private let formPostSupport = SubsonicFormPostSupport()
+  nonisolated(unsafe) private let session: Session // thread-safe, like Alamofire's `AF`
   init(
     performanceMonitor: ThreadPerformanceMonitor,
     eventLogger: EventLogger,
-    settings: AmperfySettings
+    settings: AmperfySettings,
+    sessionConfiguration: URLSessionConfiguration? = nil
   ) {
+    self.session = sessionConfiguration.map { Session(configuration: $0) } ?? AF
     self.performanceMonitor = performanceMonitor
     self.eventLogger = eventLogger
     self.settings = settings
@@ -737,7 +742,7 @@ final class SubsonicServerApi: URLCleanser, Sendable {
   }
 
   public func requestPlaylistCreate(name: String) async throws -> APIDataResponse {
-    try await request { version in
+    try await requestPlaylistChange { version in
       var urlComp = try self.createAuthApiUrlComponent(
         version: version,
         forAction: "createPlaylist"
@@ -778,7 +783,7 @@ final class SubsonicServerApi: URLCleanser, Sendable {
     songIdsToAdd: [String]
   ) async throws
     -> APIDataResponse {
-    try await request { version in
+    try await requestPlaylistChange { version in
       var urlComp = try self.createAuthApiUrlComponent(
         version: version,
         forAction: "updatePlaylist"
@@ -969,16 +974,35 @@ final class SubsonicServerApi: URLCleanser, Sendable {
     return try await request(url: url, headers: buildHTTPHeaders())
   }
 
+  /// A repeated change of a playlist would add or remove songs twice. So it is sent as a form POST
+  /// if the server takes that, and not at all if nothing comes back when the server is asked.
+  private func requestPlaylistChange(urlCreation: (_: SubsonicVersion) throws -> URL) async throws
+    -> APIDataResponse {
+    // Before the question: a 404 to the ping in here is no answer about the extensions.
+    let version = try await determineApiVersionToUse()
+    let isFormPost = try await formPostSupport.isSupported(performanceMonitor: performanceMonitor) {
+      try await self.requestOpenSubsonicExtensions().data
+    }
+    let url = try urlCreation(version)
+    guard isFormPost else { return try await request(url: url, headers: buildHTTPHeaders()) }
+    let formPost = try SubsonicFormPost.request(for: url, headers: httpHeaders)
+    return try await send(session.request(formPost), url: url)
+  }
+
   private func request(url: URL, headers: HTTPHeaders? = nil) async throws -> APIDataResponse {
+    try await send(session.request(url, method: .get, headers: headers), url: url)
+  }
+
+  private func send(_ dataRequest: DataRequest, url: URL) async throws -> APIDataResponse {
     try await withUnsafeThrowingContinuation { continuation in
-      var afRequest = AF.request(url, method: .get, headers: headers)
+      var afRequest = dataRequest
       if let credential = ClientCertificateManager.shared
         .credential(accountIdent: account?.ident) {
         afRequest = afRequest.authenticate(with: credential)
       }
       afRequest.validate().responseData { response in
         if response.response?.statusCode == 404 {
-          let cleanedURL = self.cleanse(url: response.request?.url)
+          let cleanedURL = self.cleanse(url: url)
           os_log("API 404: Not Found: %s", log: self.log, type: .info, cleanedURL.description)
           let notFoundError = ResponseError(
             type: .api,
