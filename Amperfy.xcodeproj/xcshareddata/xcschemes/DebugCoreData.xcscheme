@@ -15,7 +15,7 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "508385E321C5965B00C4BB32"
-               BuildableName = "Amperfy.app"
+               BuildableName = "Musik.app"
                BlueprintName = "Amperfy"
                ReferencedContainer = "container:Amperfy.xcodeproj">
             </BuildableReference>
@@ -97,7 +97,7 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "508385E321C5965B00C4BB32"
-            BuildableName = "Amperfy.app"
+            BuildableName = "Musik.app"
             BlueprintName = "Amperfy"
             ReferencedContainer = "container:Amperfy.xcodeproj">
          </BuildableReference>
@@ -120,7 +120,7 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "508385E321C5965B00C4BB32"
-            BuildableName = "Amperfy.app"
+            BuildableName = "Musik.app"
             BlueprintName = "Amperfy"
             ReferencedContainer = "container:Amperfy.xcodeproj">
          </BuildableReference>

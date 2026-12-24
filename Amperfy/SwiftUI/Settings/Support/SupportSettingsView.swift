@@ -73,9 +73,9 @@ struct SupportSettingsView: View {
 
 // MARK: - AmperfyLogExport
 
-/// The support log as `AmperfyLog.json`, collected only when a share destination asks for it.
+/// The support log as `MusikLog.json`, collected only when a share destination asks for it.
 struct AmperfyLogExport: Transferable {
-  static let fileName = "AmperfyLog.json"
+  static let fileName = "MusikLog.json"
 
   static var transferRepresentation: some TransferRepresentation {
     DataRepresentation(exportedContentType: .json) { _ in

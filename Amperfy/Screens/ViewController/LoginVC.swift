@@ -63,7 +63,7 @@ extension UITextField {
 final class LocalNetworkAuthorization {
   static let shared = LocalNetworkAuthorization()
   // Must be listed in NSBonjourServices in Info.plist
-  private static let serviceType = "_amperfy-lnp._tcp"
+  private static let serviceType = "_musik-lnp._tcp"
 
   private(set) var isDenied = false
   private var browser: NWBrowser?
@@ -129,7 +129,7 @@ class LoginVC: UIViewController {
 
   fileprivate lazy var amperfyLabel: UILabel = {
     let label = UILabel()
-    label.text = "Amperfy"
+    label.text = AppDelegate.name
     label.font = .systemFont(ofSize: 50, weight: .bold)
     label.textColor = .tintColor
     label.tintColor = appDelegate.storage.settings.accounts.getSetting(nil).read.themePreference

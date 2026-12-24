@@ -1,38 +1,20 @@
 > **Musik** is a modified copy of [Amperfy](https://github.com/BLeeEZ/amperfy) by Maximilian Bauer,
 > changed by TheBeachLab from 24 December 2026 on and distributed under the same licence, GPL 3
-> (see `LICENSE`). Branch `master` is Amperfy unchanged; Musik is the branch `musik`.
+> (see `LICENSE`). Branch `master` is Amperfy unchanged; Musik is the branch `musik`. Inside the code the
+> project, its modules and files keep the name Amperfy, so that new releases of it can be brought in.
 >
-> What differs: its own name, identifier and icon; no CarPlay yet; a song can be removed from a Navidrome server that runs the Musik trash service; songs added to a playlist without a connection are kept and sent later, for Subsonic and Navidrome accounts. Where the server takes form POST (OpenSubsonic `formPost`, as Navidrome does), a playlist change is protected from being sent twice by a dropped connection.
+> What differs: its own name, identifier, logo and icons; no CarPlay yet; a song can be removed from a Navidrome server that runs the Musik trash service; songs added to a playlist without a connection are kept and sent later, for Subsonic and Navidrome accounts. Where the server takes form POST (OpenSubsonic `formPost`, as Navidrome does), a playlist change is protected from being sent twice by a dropped connection.
 
-# ![Logo](.github/Icon-40.png) Amperfy
+# <img src=".github/Icon-40.png" width="40" alt="" /> Musik
 
 ## Basics
 
-Amperfy is an iOS/iPadOS/macOS app written in Swift to interact with an [Ampache](http://ampache.github.io) or [Subsonic](http://www.subsonic.org) server.
-
-### iOS
-
-<a href="https://apps.apple.com/app/amperfy-music/id1530145038#?platform=iphone">
-  <img src=".github/AppStore/Download_on_the_App_Store_Badge_US-UK_RGB_blk_092917.svg" height="45" />
-</a>
-
-<img src=".github/Screenshots/Player.jpg" width="250" alt="Screenshot of the Amperfy player" /> &nbsp;
-<img src=".github/Screenshots/AlbumDetail.jpg" width="250" alt="Screenshot of the Amperfy artist detail view" /> &nbsp;
-<img src=".github/Screenshots/Library.jpg" width="250" alt="Screenshot of the Amperfy library view" />
-
-### macOS
-
-<a href="https://apps.apple.com/app/amperfy-music/id1530145038#?platform=mac">
-  <img src=".github/AppStore/Download_on_the_Mac_App_Store_Badge_US-UK_RGB_blk_092917.svg" height="45" />
-</a>
-
-<img src=".github/Screenshots/macOS-Playlist.png" width="750" alt="Screenshot of the Amperfy playlist view in macOS" />
+Musik is an iOS/iPadOS/macOS app written in Swift to interact with a [Navidrome](https://www.navidrome.org), [Subsonic](http://www.subsonic.org) or [Ampache](http://ampache.github.io) server.
 
 ## Features
 
 - Multi account
 - Offline mode
-- CarPlay
 - Gapless playback for appropriate media file formats
 - Music, Podcast and Radio support
 - Siri play media command, Siri Shortcuts and App Intents
@@ -52,19 +34,15 @@ Amperfy is an iOS/iPadOS/macOS app written in Swift to interact with an [Ampache
 
 1. Check out the latest version of the project:
   ```
-  git clone https://github.com/BLeeEZ/amperfy.git
-  cd amperfy
+  git clone https://github.com/TheBeachLab/Musik.git
+  cd Musik
   ```
 
 3. Open the `Amperfy.xcodeproj` file.
 
 4. Build and run the "Amperfy" scheme
 
-  >Real device testing: Amperfy has Apple CarPlay and Siri support. To test it on a real device a developer certificate with granted access to `com.apple.developer.playable-content` and `com.apple.developer.siri` is required. To test Amperfy without Apple CarPlay and Siri clear all entries in `Amperfy/Amperfy.entitlements`.
-
-## Beta test releases
-
-For more information, and to participate in the public beta releases, please visit [Amperfy Beta](https://github.com/BLeeEZ/amperfy/issues/25).
+  >Real device testing: Musik has Siri support. To test it on a real device a developer certificate with granted access to `com.apple.developer.siri` is required. To test Musik without Siri clear all entries in `Amperfy/Amperfy.entitlements`.
 
 ## Contribution
 
@@ -85,6 +63,6 @@ Pull requests are always welcome. Please execute `AmperfyKitTests` to ensure cod
 - [swift-collections](https://github.com/apple/swift-collections) by [Apple](https://github.com/apple) is licensed under [Apache License 2.0](https://github.com/apple/swift-collections/blob/main/LICENSE.txt)
 - [iOS-swiftUI-spotify-equalizer](https://github.com/urvi-k/iOS-swiftUI-spotify-equalizer) by [urvi koladiya](https://github.com/urvi-k) is licensed under [MIT License](https://github.com/urvi-k/iOS-swiftUI-spotify-equalizer/blob/main/LICENSE)
 
-**Amperfy license:** [GPLv3](https://github.com/BLeeEZ/Amperfy/blob/master/LICENSE)
+**License:** [GPLv3](LICENSE), the license of Amperfy, on which Musik is based
 
 **Special thanks:** [Dirk Hildebrand](https://apps.apple.com/us/developer/dirk-hildebrand/id654444924)

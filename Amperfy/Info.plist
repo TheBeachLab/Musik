@@ -17,7 +17,7 @@
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>$(PRODUCT_NAME)</string>
+	<string>Musik</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -72,7 +72,7 @@
 	</dict>
 	<key>NSBonjourServices</key>
 	<array>
-		<string>_amperfy-lnp._tcp</string>
+		<string>_musik-lnp._tcp</string>
 	</array>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Musik needs access to your local network to connect to a music server running at home.</string>

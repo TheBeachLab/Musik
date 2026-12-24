@@ -27,6 +27,7 @@ struct LicenseSettingsView: View {
   var licenseText = """
   Copyright © 2019-2026 Maximilian Bauer
   All rights reserved.
+  Changed as Musik by TheBeachLab from 24 December 2026 on
   GPLv3 Licensed
 
   __________________________________

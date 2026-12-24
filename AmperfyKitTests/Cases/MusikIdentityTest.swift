@@ -19,14 +19,20 @@
 //  along with this program.  If not, see <http://www.gnu.org/licenses/>.
 //
 
+@testable import AmperfyKit
+import UIKit
 import XCTest
 
+@MainActor
 final class MusikIdentityTest: XCTestCase {
   private func info(_ key: String) -> Any? { Bundle.main.object(forInfoDictionaryKey: key) }
 
   func testTheAppIsMusik() {
     XCTAssertEqual(Bundle.main.bundleIdentifier, "musik.beachlab.org")
     XCTAssertEqual(info("CFBundleDisplayName") as? String, "Musik")
+    XCTAssertEqual(info("CFBundleName") as? String, "Musik")
+    XCTAssertEqual(info("CFBundleExecutable") as? String, "Musik")
+    XCTAssertEqual(AmperKit.name, "Musik")
   }
 
   func testUrlSchemeAndBackgroundTask() {
@@ -62,5 +68,41 @@ final class MusikIdentityTest: XCTestCase {
     let reason = try XCTUnwrap(info("NSLocalNetworkUsageDescription") as? String)
     XCTAssertTrue(reason.contains("Musik"))
     XCTAssertFalse(reason.contains("Amperfy"))
+  }
+
+  func testLocalNetworkServiceNamesMusik() {
+    XCTAssertEqual(info("NSBonjourServices") as? [String], ["_musik-lnp._tcp"])
+  }
+
+  func testLaunchScreenShowsMusik() throws {
+    let launch = try XCTUnwrap(
+      UIStoryboard(name: "LaunchScreen", bundle: .main).instantiateInitialViewController()
+    )
+    XCTAssertEqual(texts(in: launch.view), ["Musik"])
+  }
+
+  func testLoginScreenShowsMusik() throws {
+    let type = try XCTUnwrap(NSClassFromString("Amperfy.LoginVC") as? UIViewController.Type)
+    let shown = texts(in: type.init().view)
+    XCTAssertTrue(shown.contains("Musik"))
+    XCTAssertFalse(shown.contains { $0.contains("Amperfy") })
+  }
+
+  func testEveryIconIsOfMusik() throws {
+    let icons = try XCTUnwrap(info("CFBundleIcons") as? [String: Any])
+    let primary = try XCTUnwrap(icons["CFBundlePrimaryIcon"] as? [String: Any])
+    XCTAssertEqual(primary["CFBundleIconName"] as? String, "Musik")
+    let alternates = try XCTUnwrap(icons["CFBundleAlternateIcons"] as? [String: Any])
+    XCTAssertEqual(
+      Set(alternates.keys),
+      Set(["Blue", "Teal", "Green", "Yellow", "Red", "Pink", "Purple"].map { "Musik\($0)" })
+    )
+    for name in ["Musik"] + alternates.keys {
+      XCTAssertNotNil(UIImage(named: "\(name)Preview"), name)
+    }
+  }
+
+  private func texts(in view: UIView) -> [String] {
+    [(view as? UILabel)?.text].compactMap { $0 } + view.subviews.flatMap { texts(in: $0) }
   }
 }

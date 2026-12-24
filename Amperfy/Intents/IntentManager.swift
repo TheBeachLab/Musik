@@ -622,7 +622,7 @@ public class IntentManager {
     documentation.append(
       XCallbackActionDocu(
         name: "SetOfflineMode",
-        description: "Sets the Amperfy offline mode to active/inactive",
+        description: "Sets the Musik offline mode to active/inactive",
         exampleURLs: [
           "musik://x-callback-url/setOfflineMode?offlineMode=1",
         ],
