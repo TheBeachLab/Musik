@@ -41,6 +41,29 @@ final class SubsonicAnswerTest: XCTestCase {
     """.utf8)
   }
 
+  func testErrorsHaveReadableTexts() {
+    let texts: [(Error, String)] = [
+      (PlaylistRemoteError.refused(code: 70, message: "gone"), "The server refused this: gone"),
+      (PlaylistRemoteError.refused(code: 70, message: ""), "The server refused this."),
+      (
+        PlaylistRemoteError.answeredError(code: 0, message: "busy"),
+        "The server answered with an error: busy"
+      ),
+      (
+        PlaylistRemoteError.answeredError(code: 0, message: ""),
+        "The server answered with an error."
+      ),
+      (PlaylistRemoteError.noAnswer, "The server did not answer."),
+      (
+        PlaylistAdditionsError.additionsWaiting,
+        "Songs added to this playlist have not reached the server yet, so this change was not sent to it."
+      ),
+    ]
+    for (error, text) in texts {
+      XCTAssertEqual(error.localizedDescription, text)
+    }
+  }
+
   func testOk() {
     let data = Data(#"<subsonic-response status="ok" version="1.16.1"/>"#.utf8)
     XCTAssertEqual(SubsonicAnswer.classify(data), .ok)

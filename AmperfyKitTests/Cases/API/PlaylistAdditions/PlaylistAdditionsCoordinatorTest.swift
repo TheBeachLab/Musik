@@ -154,6 +154,21 @@ final class PlaylistAdditionsCoordinatorTest: XCTestCase {
     await coordinator.idle()
   }
 
+  private func addWithoutNetwork(_ song: Song, to playlist: Playlist) async throws {
+    network.isConnectedToNetwork = false
+    _ = try await coordinator.add(songs: [song], to: playlist)
+    network.isConnectedToNetwork = true
+  }
+
+  /// The song a waits for the playlist, which is then deleted on the device behind the
+  /// coordinator's back. The coordinator is started and the network is up afterwards.
+  private func leaveEntryOfAGonePlaylist(_ playlist: Playlist) async throws {
+    await startWithoutNetwork()
+    try await addWithoutNetwork(songA, to: playlist)
+    library.deletePlaylist(playlist)
+    library.saveContext()
+  }
+
   private func post(_ name: Notification.Name) {
     EventNotificationHandler().post(name: name, object: nil, userInfo: nil)
   }
@@ -945,18 +960,122 @@ final class PlaylistAdditionsCoordinatorTest: XCTestCase {
     XCTAssertEqual(remote.songIds["p1"], ["3", "5", "10T"])
   }
 
-  func testAGonePlaylistLosesItsEntries() async throws {
-    await startWithoutNetwork()
-    _ = try await coordinator.add(songs: [songA], to: playlist)
+  func testAPlaylistGoneFromTheServerTooLosesItsEntries() async throws {
+    try await leaveEntryOfAGonePlaylist(playlist)
+
+    await coordinator.drain()
+
+    XCTAssertEqual(store.additions, [])
+    XCTAssertEqual(remote.calls, [.playlists])
+  }
+
+  /// A full sync that failed or was skipped did not bring the playlists back.
+  func testAPlaylistOnlyMissingOnTheDeviceKeepsItsEntries() async throws {
+    try await leaveEntryOfAGonePlaylist(playlist)
+    remote.playlistInfos = [
+      RemotePlaylistInfo(id: "p1", name: "First", songCount: 1, owner: "ana"),
+    ]
+
+    await coordinator.drain()
+
+    XCTAssertEqual(store.additions.map(\.songIds), [["5"]])
+    XCTAssertEqual(remote.calls, [.playlists])
+  }
+
+  func testAnUnreadableListOfPlaylistsKeepsTheEntries() async throws {
+    try await leaveEntryOfAGonePlaylist(playlist)
+    let other = try makePlaylist(id: "p2", name: "Second")
+    try await addWithoutNetwork(songC, to: other)
+
+    for error in [PlaylistRemoteError.noAnswer, answeredError, refused] {
+      remote.answer = { $0 == .playlists ? .error(error) : .ok }
+      await coordinator.drain()
+
+      let entry = try XCTUnwrap(store.additions.first)
+      XCTAssertEqual(entry.songIds, ["5"])
+      XCTAssertEqual(entry.answeredErrors, 0)
+      XCTAssertNil(entry.lastAnsweredErrorAt)
+    }
+    XCTAssertEqual(givenUp, [])
     XCTAssertEqual(store.additions.count, 1)
-    library.deletePlaylist(playlist)
-    library.saveContext()
-    network.isConnectedToNetwork = true
+    XCTAssertEqual(remote.songIds["p2"], ["acc2Song"], "the other playlist is not held up")
+  }
+
+  func testAGonePlaylistTheServerNeverHadLosesItsEntries() async throws {
+    try await leaveEntryOfAGonePlaylist(makePlaylist(id: "", name: "New"))
 
     await coordinator.drain()
 
     XCTAssertEqual(store.additions, [])
     XCTAssertEqual(remote.calls, [])
+  }
+
+  func testTheListOfPlaylistsIsAskedForOnceInARun() async throws {
+    try await leaveEntryOfAGonePlaylist(playlist)
+    try await leaveEntryOfAGonePlaylist(makePlaylist(id: "p2", name: "Second"))
+    try await leaveEntryOfAGonePlaylist(makePlaylist(id: "p3", name: "Third"))
+    remote.playlistInfos = [
+      RemotePlaylistInfo(id: "p2", name: "Second", songCount: 0, owner: nil),
+    ]
+
+    await coordinator.drain()
+
+    XCTAssertEqual(remote.calls, [.playlists])
+    XCTAssertEqual(store.additions.map(\.playlist.serverId), ["p2"])
+
+    remote.answer = { _ in .error(.noAnswer) }
+    try await leaveEntryOfAGonePlaylist(makePlaylist(id: "p4", name: "Fourth"))
+    await coordinator.drain()
+
+    XCTAssertEqual(remote.calls, [.playlists, .playlists])
+    XCTAssertEqual(store.additions.count, 2)
+  }
+
+  func testNothingIsDiscardedIfStoppedWhileTheListIsAskedFor() async throws {
+    try await leaveEntryOfAGonePlaylist(playlist)
+    let gate = remote.hold { $0 == .playlists }
+    post(.networkStatusChanged)
+    await gate.waitUntilReached()
+
+    coordinator.stop()
+    gate.open()
+    await coordinator.idle()
+
+    XCTAssertEqual(store.additions.count, 1)
+  }
+
+  /// After a full sync the old manager's coordinator may still wait for an answer.
+  func testALateAnswerAtTheOldCoordinatorBringsNothingBack() async throws {
+    let sharedURL = directory.appendingPathComponent("shared.json")
+    store = PlaylistAdditionStore.store(at: sharedURL)
+    coordinator = makeCoordinator()
+    await startWithoutNetwork()
+    _ = try await coordinator.add(songs: [songA], to: playlist)
+    _ = try await coordinator.add(songs: [songB], to: playlist)
+    network.isConnectedToNetwork = true
+    let gate = remote.hold { $0.isAdd }
+    post(.networkStatusChanged)
+    await gate.waitUntilReached()
+    coordinator.stop()
+    // the server has the songs, only the answer is late
+    remote.songIds["p1"] = ["3", "5"]
+
+    let old = coordinator!
+    store = PlaylistAdditionStore.store(at: sharedURL)
+    coordinator = makeCoordinator()
+    coordinator.start()
+    await coordinator.idle()
+    XCTAssertEqual(store.additions, [])
+    XCTAssertEqual(remote.songIds["p1"], ["3", "5", "10T"])
+
+    gate.open()
+    await old.idle()
+
+    XCTAssertEqual(PlaylistAdditionStore(fileURL: sharedURL).additions, [])
+    XCTAssertEqual(remote.addCalls, [
+      .add(playlistId: "p1", songIds: ["5"]),
+      .add(playlistId: "p1", songIds: ["10T"]),
+    ])
   }
 
   // MARK: No remote

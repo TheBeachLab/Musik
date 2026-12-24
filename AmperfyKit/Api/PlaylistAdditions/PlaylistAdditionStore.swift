@@ -63,9 +63,10 @@ public final class PlaylistAdditionStore {
   static let answeredErrorInterval: TimeInterval = 3600
 
   private static let folderName = "PendingPlaylistAdditions"
+  private static let unreadableMark = "unreadable-"
 
-  /// Every store in use. After a full sync the one of the dropped manager lives on until its
-  /// last request is answered.
+  /// Every store in use. After a full sync the dropped manager's coordinator keeps the store until
+  /// its last request is answered.
   private static let liveStores = NSHashTable<PlaylistAdditionStore>.weakObjects()
 
   private struct Content: Codable, Equatable {
@@ -98,6 +99,19 @@ public final class PlaylistAdditionStore {
       store.content = Content()
     }
     try? FileManager.default.removeItem(at: fileURL)
+
+    let folderURL = fileURL.deletingLastPathComponent()
+    let names = (try? FileManager.default.contentsOfDirectory(atPath: folderURL.path)) ?? []
+    let prefix = "\(fileURL.lastPathComponent).\(unreadableMark)"
+    for name in names where name.hasPrefix(prefix) {
+      try? FileManager.default.removeItem(at: folderURL.appendingPathComponent(name))
+    }
+  }
+
+  /// The store in use for this file, or a new one: two stores would overwrite each other's file.
+  static func store(at fileURL: URL) -> PlaylistAdditionStore {
+    liveStores.allObjects.first { $0.fileURL == fileURL && !$0.isEnded }
+      ?? PlaylistAdditionStore(fileURL: fileURL)
   }
 
   init(fileURL: URL) {
@@ -249,7 +263,7 @@ public final class PlaylistAdditionStore {
       return try JSONDecoder().decode(Content.self, from: Data(contentsOf: fileURL))
     } catch {
       let time = Int(Date().timeIntervalSince1970)
-      let asideURL = fileURL.appendingPathExtension("unreadable-\(time)")
+      let asideURL = fileURL.appendingPathExtension("\(unreadableMark)\(time)")
       try? FileManager.default.moveItem(at: fileURL, to: asideURL)
       return Content()
     }

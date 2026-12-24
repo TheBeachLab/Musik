@@ -146,13 +146,6 @@ private final class MOCK_SyncerBackendApi: BackendApi {
   func cleanse(url: URL?) -> CleansedURL { base.cleanse(url: url) }
 }
 
-// MARK: - MOCK_DuplicateEntitiesResolver
-
-/// The tests' store in memory can't run the resolver's fetch requests.
-private final class MOCK_DuplicateEntitiesResolver: DuplicateEntitiesResolver {
-  override func start() {}
-}
-
 // MARK: - LibrarySyncerProxyPlaylistTest
 
 @MainActor
@@ -231,36 +224,6 @@ final class LibrarySyncerProxyPlaylistTest: XCTestCase {
     }
   }
 
-  private func makePlayer() -> PlayerFacade {
-    let playerData = library.getPlayerData()
-    let queueHandler = PlayQueueHandler(playerData: playerData)
-    let userStatistics = library.getUserStatistics(appVersion: "")
-    let backendPlayer = BackendAudioPlayer(
-      createAudioStreamingPlayerCB: { MOCK_AudioStreamingPlayer() },
-      audioSessionHandler: AudioSessionHandler(),
-      eventLogger: EventLogger(storage: storage),
-      getBackendApiCB: { _ in MOCK_BackendApi() },
-      networkMonitor: network,
-      getPlayableDownloaderCB: { _ in MOCK_SongDownloader() },
-      cacheProxy: library,
-      userStatistics: userStatistics
-    )
-    return PlayerFacadeImpl(
-      playerStatus: playerData,
-      queueHandler: queueHandler,
-      musicPlayer: AudioPlayer(
-        coreData: playerData,
-        queueHandler: queueHandler,
-        backendAudioPlayer: backendPlayer,
-        settings: storage.settings,
-        userStatistics: userStatistics
-      ),
-      library: library,
-      backendAudioPlayer: backendPlayer,
-      userStatistics: userStatistics
-    )
-  }
-
   // MARK: The proxy
 
   func testDownloadWaitsForTheEntries() async throws {
@@ -334,60 +297,5 @@ final class LibrarySyncerProxyPlaylistTest: XCTestCase {
       .other("delete p1"),
     ])
     XCTAssertEqual(store.additions.count, 1)
-  }
-
-  // MARK: The account's manager
-
-  /// The playlists are not back on the device while the first sync can be resumed: a started
-  /// coordinator would throw the waiting entries away.
-  func testTheManagerStartsTheCoordinatorAfterAResumableSync() async throws {
-    // an account no real one can be, so that the test bed app's record is not touched
-    let info = AccountInfo(serverHash: UUID().uuidString, userHash: "ana", apiType: .subsonic)
-    let fileURL = PlaylistAdditionStore.fileURL(for: info)
-    defer { PlaylistAdditionStore.deleteFile(for: info) }
-    let notOnTheDevice = PlaylistReference(
-      objectURI: URL(string: "x-coredata://store/Playlist/p1")!,
-      serverId: "p1"
-    )
-    try PlaylistAdditionStore(fileURL: fileURL).add(songIds: ["5"], to: notOnTheDevice)
-    storage.settings.accounts.updateSetting(info) {
-      $0.initialSyncCompletionStatus = .aborted
-      $0.initialSyncCompletedAlbumBatches = [0]
-    }
-    network.isConnectedToNetwork = true
-    let meta = MetaManager(
-      storage: storage,
-      account: library.getAccount(info: info),
-      networkMonitor: network,
-      performanceMonitor: MOCK_PerformanceMonitor(),
-      eventLogger: EventLogger(storage: storage),
-      notificationHandler: EventNotificationHandler(),
-      localNotificationManager: LocalNotificationManager(
-        userStatistics: library.getUserStatistics(appVersion: ""),
-        storage: storage
-      )
-    )
-    meta.duplicateEntitiesResolver = MOCK_DuplicateEntitiesResolver(
-      account: meta.account,
-      storage: storage
-    )
-    let player = makePlayer()
-
-    meta.startManagerForNormalOperation(player: player)
-    await meta.playlistAdditions.idle()
-    XCTAssertEqual(PlaylistAdditionStore(fileURL: fileURL).additions.count, 1)
-
-    meta.startManagerAfterSync(player: player)
-    await meta.playlistAdditions.idle()
-    XCTAssertEqual(PlaylistAdditionStore(fileURL: fileURL).additions.count, 1)
-
-    storage.settings.accounts.updateSetting(info) {
-      $0.initialSyncCompletionStatus = .completed
-      $0.clearInitialSyncCheckpoint()
-    }
-    meta.startManagerAfterSync(player: player)
-    await meta.playlistAdditions.idle()
-    XCTAssertEqual(PlaylistAdditionStore(fileURL: fileURL).additions.count, 0)
-    meta.stopManager()
   }
 }

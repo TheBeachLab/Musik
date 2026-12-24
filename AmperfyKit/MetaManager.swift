@@ -87,7 +87,7 @@ public class MetaManager {
     PlaylistAdditionsCoordinator(
       account: account,
       storage: storage,
-      store: PlaylistAdditionStore(fileURL: PlaylistAdditionStore.fileURL(for: account.info)),
+      store: PlaylistAdditionStore.store(at: PlaylistAdditionStore.fileURL(for: account.info)),
       networkMonitor: networkMonitor,
       notificationHandler: notificationHandler,
       remote: { [backendApi, account, storage] in
@@ -325,7 +325,7 @@ public class MetaManager {
     guard !isStarted else {
       startDuplicateEntitiesResolverIfNoResumePending()
       startBackgroundLibrarySyncerIfNoResumePending()
-      startPlaylistAdditionsIfNoResumePending()
+      playlistAdditions.start()
       return
     }
     isStarted = true
@@ -333,7 +333,7 @@ public class MetaManager {
     playableDownloadManager.start()
     artworkDownloadManager.start()
     startBackgroundLibrarySyncerIfNoResumePending()
-    startPlaylistAdditionsIfNoResumePending()
+    playlistAdditions.start()
     let scrobbler = createScrobbleSyncer(player: player)
     player.addNotifier(notifier: scrobbler)
   }
@@ -353,7 +353,7 @@ public class MetaManager {
     artworkDownloadManager.start()
     playableDownloadManager.start()
     startBackgroundLibrarySyncerIfNoResumePending()
-    startPlaylistAdditionsIfNoResumePending()
+    playlistAdditions.start()
     let scrobbler = createScrobbleSyncer(player: player)
     player.addNotifier(notifier: scrobbler)
     scrobbler.start()
@@ -371,14 +371,6 @@ public class MetaManager {
     guard !storage.settings.accounts.getSetting(account.info).read.isInitialSyncResumable
     else { return }
     backgroundLibrarySyncer.start()
-  }
-
-  /// Once started it discards the additions to playlists that are not on the device, and before
-  /// the resume the playlists may be missing.
-  private func startPlaylistAdditionsIfNoResumePending() {
-    guard !storage.settings.accounts.getSetting(account.info).read.isInitialSyncResumable
-    else { return }
-    playlistAdditions.start()
   }
 
   /// The scrobble upload ends in offline mode: going online starts it again. The background

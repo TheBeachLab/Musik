@@ -32,8 +32,15 @@ public enum PlaylistAdditionResult: Equatable, Sendable {
 
 // MARK: - PlaylistAdditionsError
 
-public enum PlaylistAdditionsError: Error, Equatable {
+public enum PlaylistAdditionsError: LocalizedError, Equatable {
   case additionsWaiting
+
+  public var errorDescription: String? {
+    switch self {
+    case .additionsWaiting:
+      "Songs added to this playlist have not reached the server yet, so this change was not sent to it."
+    }
+  }
 }
 
 // MARK: - PlaylistAdditionsCoordinator
@@ -49,6 +56,27 @@ public final class PlaylistAdditionsCoordinator {
     case done // nothing of the entry is left
     case stays // this playlist has to wait for another run
     case noAnswer // the server can't be reached
+  }
+
+  /// The server's playlists, asked for at most once in a run.
+  @MainActor
+  private final class ServerPlaylists {
+    private let remote: PlaylistAdditionRemote
+    private var isAskedFor = false
+    private var ids: Set<String>? // nil: the list could not be read
+
+    init(remote: PlaylistAdditionRemote) {
+      self.remote = remote
+    }
+
+    /// Only a list that was read says that a playlist is gone.
+    func areCertainlyWithout(_ serverId: String) async -> Bool {
+      if !isAskedFor {
+        isAskedFor = true
+        ids = try? await Set(remote.remotePlaylists().map { $0.id })
+      }
+      return ids.map { !$0.contains(serverId) } ?? false
+    }
   }
 
   /// the answers to a wrong login; they say nothing about the entry
@@ -287,11 +315,13 @@ public final class PlaylistAdditionsCoordinator {
   /// Sends the entries of one playlist or of all, the oldest first.
   /// Only to be called in turn.
   private func sendWaiting(of playlist: PlaylistReference? = nil, isAdding: Bool = false) async {
+    guard let remote = remote() else { return }
+    let serverPlaylists = ServerPlaylists(remote: remote)
     var stuckIds = Set<UUID>()
-    while maySend(isAdding: isAdding), let remote = remote(),
+    while maySend(isAdding: isAdding),
           let entry = nextEntry(of: playlist, without: stuckIds) {
       do {
-        switch try await send(entry.id, with: remote) {
+        switch try await send(entry.id, with: remote, serverPlaylists) {
         case .done:
           break
         case .stays:
@@ -322,11 +352,12 @@ public final class PlaylistAdditionsCoordinator {
   /// Throws only errors of the store.
   private func send(
     _ id: UUID,
-    with remote: PlaylistAdditionRemote
+    with remote: PlaylistAdditionRemote,
+    _ serverPlaylists: ServerPlaylists
   ) async throws
     -> SendingResult {
     do {
-      return try await sendOrThrow(id, with: remote)
+      return try await sendOrThrow(id, with: remote, serverPlaylists)
     } catch let error as PlaylistRemoteError {
       switch error {
       case .refused:
@@ -347,13 +378,23 @@ public final class PlaylistAdditionsCoordinator {
   /// Songs can be struck and entries can go during every `await`: the entry is read again after it.
   private func sendOrThrow(
     _ id: UUID,
-    with remote: PlaylistAdditionRemote
+    with remote: PlaylistAdditionRemote,
+    _ serverPlaylists: ServerPlaylists
   ) async throws
     -> SendingResult {
     guard var entry = entry(id) else { return .done }
     guard let playlist = try localPlaylist(of: entry) else {
-      // While stopped the library may be in the middle of a full sync.
+      // While stopped the library may be in the middle of a full sync, and one that failed or was
+      // skipped leaves playlists out: only the server knows if the playlist is gone.
       guard isStarted else { return .stays }
+      let serverId = entry.playlist.serverId
+      if !serverId.isEmpty {
+        guard await serverPlaylists.areCertainlyWithout(serverId), isStarted
+        else { return .stays }
+        // a sync may have brought it meanwhile: look at the entry again
+        guard let current = self.entry(id), try localPlaylist(of: current) == nil
+        else { return .done }
+      }
       try store.discard(playlist: entry.playlist)
       return .done
     }

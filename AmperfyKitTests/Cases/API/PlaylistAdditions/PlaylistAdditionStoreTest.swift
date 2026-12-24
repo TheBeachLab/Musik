@@ -283,6 +283,33 @@ final class PlaylistAdditionStoreTest: XCTestCase {
     XCTAssertEqual(reload().additions.map(\.songIds), [["c"]])
   }
 
+  func testDeletingTheFileDeletesItsUnreadableCopies() throws {
+    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    let kept = "other.json.unreadable-1"
+    for name in ["additions.json.unreadable-1", "additions.json.unreadable-22", kept] {
+      try Data().write(to: directory.appendingPathComponent(name))
+    }
+
+    PlaylistAdditionStore.deleteFile(at: fileURL)
+
+    XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: directory.path), [kept])
+  }
+
+  func testAFileHasOneLiveStore() throws {
+    let shared = PlaylistAdditionStore.store(at: directory.appendingPathComponent("shared.json"))
+    let again = PlaylistAdditionStore.store(at: directory.appendingPathComponent("shared.json"))
+    let other = PlaylistAdditionStore.store(at: directory.appendingPathComponent("other.json"))
+    XCTAssertTrue(shared === again)
+    XCTAssertFalse(shared === other)
+
+    PlaylistAdditionStore.deleteFile(at: directory.appendingPathComponent("shared.json"))
+
+    let next = PlaylistAdditionStore.store(at: directory.appendingPathComponent("shared.json"))
+    XCTAssertFalse(next === shared)
+    try next.add(songIds: ["a"], to: first)
+    XCTAssertEqual(next.additions.count, 1)
+  }
+
   func testNoFileIsWrittenIfNothingChanges() throws {
     try store.strikeEverywhere(songId: "a")
     try store.discard(playlist: first)

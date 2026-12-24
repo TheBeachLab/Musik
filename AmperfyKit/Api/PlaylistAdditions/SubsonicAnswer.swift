@@ -47,7 +47,7 @@ enum SubsonicAnswer: Equatable, Sendable {
 
 // MARK: - PlaylistRemoteError
 
-enum PlaylistRemoteError: Error, Equatable {
+enum PlaylistRemoteError: LocalizedError, Equatable {
   case refused(code: Int, message: String) // 50, 70
   case answeredError(code: Int, message: String) // any other Subsonic error
   case noAnswer // no connection, time-out, or an answer that is not Subsonic's
@@ -57,6 +57,19 @@ enum PlaylistRemoteError: Error, Equatable {
     switch self {
     case let .answeredError(_, message), let .refused(_, message): message
     case .noAnswer: ""
+    }
+  }
+
+  var errorDescription: String? {
+    switch self {
+    case .refused:
+      message.isEmpty ? "The server refused this." : "The server refused this: \(message)"
+    case .answeredError:
+      message.isEmpty
+        ? "The server answered with an error."
+        : "The server answered with an error: \(message)"
+    case .noAnswer:
+      "The server did not answer."
     }
   }
 
