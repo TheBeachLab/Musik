@@ -63,8 +63,10 @@ public final class PlaylistAdditionsCoordinator {
   private let remote: @MainActor () -> PlaylistAdditionRemote?
   private let uploadDirectly: @MainActor (Playlist, [Song]) async throws -> ()
   private let onGivenUp: @MainActor (String, Int, PlaylistRemoteError) -> ()
+  private let now: () -> Date
 
   private var isStarted = false
+  private var isStopped = false // stays false before the first start
   private var isTurnTaken = false
   private var waitingForTurn = [CheckedContinuation<(), Never>]()
   private var backgroundDrain: Task<(), Never>?
@@ -87,7 +89,8 @@ public final class PlaylistAdditionsCoordinator {
       _ playlistName: String,
       _ songCount: Int,
       _ error: PlaylistRemoteError
-    ) -> ()
+    ) -> (),
+    now: @escaping () -> Date = Date.init
   ) {
     self.account = account
     self.storage = storage
@@ -97,11 +100,13 @@ public final class PlaylistAdditionsCoordinator {
     self.remote = remote
     self.uploadDirectly = uploadDirectly
     self.onGivenUp = onGivenUp
+    self.now = now
   }
 
   // MARK: Start and stop
 
   public func start() {
+    isStopped = false
     if !isStarted {
       isStarted = true
       for name in [Notification.Name.offlineModeChanged, .networkStatusChanged] {
@@ -116,8 +121,10 @@ public final class PlaylistAdditionsCoordinator {
     drainInBackground()
   }
 
+  /// Nothing new is sent from here on; the entry whose request is under way may finish.
   public func stop() {
     isStarted = false
+    isStopped = true
     for name in [Notification.Name.offlineModeChanged, .networkStatusChanged] {
       notificationHandler.remove(self, name: name, object: nil)
     }
@@ -274,7 +281,7 @@ public final class PlaylistAdditionsCoordinator {
   }
 
   private func maySend(isAdding: Bool) -> Bool {
-    (isStarted || isAdding) && isOnline
+    (isStarted || (isAdding && !isStopped)) && isOnline
   }
 
   /// Sends the entries of one playlist or of all, the oldest first.
@@ -327,7 +334,7 @@ public final class PlaylistAdditionsCoordinator {
         return .done
       case let .answeredError(code, _):
         guard !Self.loginErrorCodes.contains(code) else { return .stays }
-        let count = try store.countAnsweredError(id)
+        let count = try store.countAnsweredError(id, now: now())
         guard count >= PlaylistAdditionStore.answeredErrorLimit else { return .stays }
         try giveUp(id, error)
         return .done
@@ -362,8 +369,10 @@ public final class PlaylistAdditionsCoordinator {
 
     if let sentSongIds = entry.sentSongIds {
       let remoteIds = try await remote.remoteSongIds(playlistId: playlist.id)
-      let hasArrived = remoteIds.suffix(sentSongIds.count).elementsEqual(sentSongIds)
-      if hasArrived {
+      guard let current = self.entry(id) else { return .done }
+      // A song was removed from the server meanwhile: the list may be older, so look again.
+      guard current.sentSongIds == sentSongIds else { return .done }
+      if remoteIds.ends(with: sentSongIds) {
         arrivedIds.insert(id)
         try await removeStruckSongs(
           of: id,
@@ -372,6 +381,9 @@ public final class PlaylistAdditionsCoordinator {
           in: playlist,
           with: remote
         )
+      } else if !current.songIds.isEmpty, remoteIds.ends(with: current.songIds) {
+        // The struck songs are gone there already, only the answer to their removal was lost.
+        arrivedIds.insert(id)
       }
       if arrivedIds.contains(id) {
         try remove(id)
@@ -416,8 +428,10 @@ public final class PlaylistAdditionsCoordinator {
     with remote: PlaylistAdditionRemote
   ) async throws {
     var block = block
-    // again if more was struck during the request
-    while let entry = entry(id) {
+    let sentSongIds = entry(id)?.sentSongIds
+    // Again if more was struck during the request. If a song was removed from the server
+    // meanwhile the positions are no longer known.
+    while let entry = entry(id), entry.sentSongIds == sentSongIds {
       let struck = Self.struckPositions(in: block, kept: entry.songIds)
       guard !struck.isEmpty else { return }
       try await remote.removeRemoteSongs(
@@ -586,5 +600,11 @@ public final class PlaylistAdditionsCoordinator {
       type: .error,
       error.localizedDescription
     )
+  }
+}
+
+extension [String] {
+  fileprivate func ends(with other: [String]) -> Bool {
+    suffix(other.count).elementsEqual(other)
   }
 }

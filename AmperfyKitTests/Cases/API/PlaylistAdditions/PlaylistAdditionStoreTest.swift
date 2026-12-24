@@ -145,10 +145,57 @@ final class PlaylistAdditionStoreTest: XCTestCase {
   func testAnsweredErrorsAreCounted() throws {
     let id = try XCTUnwrap(store.add(songIds: ["a"], to: first).first?.id)
 
-    XCTAssertEqual(try store.countAnsweredError(id), 1)
-    XCTAssertEqual(try store.countAnsweredError(id), 2)
-    XCTAssertEqual(try reload().countAnsweredError(id), 3)
+    let start = Date(timeIntervalSince1970: 1_800_000_000)
+
+    XCTAssertEqual(try store.countAnsweredError(id, now: start), 1)
+    XCTAssertEqual(try store.countAnsweredError(id, now: start + 3600), 2)
+    XCTAssertEqual(try reload().countAnsweredError(id, now: start + 7200), 3)
     XCTAssertEqual(reload().additions.first?.answeredErrors, 3)
+  }
+
+  func testAnsweredErrorsAreCountedOnceAnHour() throws {
+    let id = try XCTUnwrap(store.add(songIds: ["a"], to: first).first?.id)
+    let start = Date(timeIntervalSince1970: 1_800_000_000)
+
+    XCTAssertEqual(try store.countAnsweredError(id, now: start), 1)
+    XCTAssertEqual(try store.countAnsweredError(id, now: start + 60), 1)
+    XCTAssertEqual(try reload().countAnsweredError(id, now: start + 3599), 1)
+    // the hour runs from the last counted error, not from the last error
+    XCTAssertEqual(try store.countAnsweredError(id, now: start + 3600), 2)
+  }
+
+  func testAFileWithoutTheTimeOfTheLastErrorLoads() throws {
+    let json = """
+    {"additions": [{
+      "id": "5D0C1C1E-0B1B-4C62-9C5E-0D8C7B1F0A11",
+      "playlist": {"objectURI": "x-coredata://store/Playlist/p1", "serverId": "p1"},
+      "songIds": ["a"], "createdAt": 800000000, "answeredErrors": 2
+    }], "creations": []}
+    """
+    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    try Data(json.utf8).write(to: fileURL)
+
+    let old = reload()
+
+    let entry = try XCTUnwrap(old.additions.first)
+    XCTAssertEqual(entry.songIds, ["a"])
+    XCTAssertEqual(entry.answeredErrors, 2)
+    XCTAssertNil(entry.lastAnsweredErrorAt)
+    XCTAssertEqual(try old.countAnsweredError(entry.id), 3)
+  }
+
+  func testStrikeEverywhereReachesTheSentSongs() throws {
+    let entries = try store.add(songIds: ["a", "b"], to: first)
+      + store.add(songIds: ["a"], to: second)
+    for entry in entries {
+      try store.markSent(entry.id)
+    }
+
+    try store.strikeEverywhere(songId: "a")
+
+    // of the second entry nothing is left, not even a doubt
+    XCTAssertEqual(reload().additions.map(\.songIds), [["b"]])
+    XCTAssertEqual(reload().additions.map(\.sentSongIds), [["b"]])
   }
 
   func testServerIdReachesEveryEntryOfThePlaylist() throws {

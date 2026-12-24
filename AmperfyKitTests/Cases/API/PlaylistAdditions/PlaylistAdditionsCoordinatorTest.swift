@@ -52,6 +52,7 @@ final class PlaylistAdditionsCoordinatorTest: XCTestCase {
   private var uploadedDirectly = [[String]]()
   private var localSongsAtDirectUpload = [String]()
   private var givenUp = [GivenUp]()
+  private var time = Date(timeIntervalSince1970: 1_800_000_000)
   private var coordinator: PlaylistAdditionsCoordinator!
   private var playlist: Playlist!
   private var songA: Song!
@@ -118,7 +119,8 @@ final class PlaylistAdditionsCoordinatorTest: XCTestCase {
       },
       onGivenUp: { [unowned self] name, count, error in
         givenUp.append(GivenUp(playlistName: name, songCount: count, error: error))
-      }
+      },
+      now: { [unowned self] in time }
     )
   }
 
@@ -352,6 +354,38 @@ final class PlaylistAdditionsCoordinatorTest: XCTestCase {
     XCTAssertEqual(store.additions.count, 1)
   }
 
+  /// Also a run that an addition began, here without any start, ends with the stop.
+  func testStopEndsARunThatIsUnderWay() async throws {
+    let second = try makePlaylist(id: "p2", name: "Second")
+    let third = try makePlaylist(id: "p3", name: "Third")
+    network.isConnectedToNetwork = false
+    _ = try await coordinator.add(songs: [songC], to: second)
+    _ = try await coordinator.add(songs: [songC], to: third)
+    network.isConnectedToNetwork = true
+    let gate = remote.hold { $0 == .add(playlistId: "p2", songIds: ["acc2Song"]) }
+
+    let result = try await coordinator.add(songs: [songA], to: playlist)
+    XCTAssertEqual(result, .uploaded)
+    await gate.waitUntilReached()
+    coordinator.stop()
+    gate.open()
+    await coordinator.idle()
+
+    XCTAssertEqual(remote.addCalls, [
+      .add(playlistId: "p1", songIds: ["5"]),
+      .add(playlistId: "p2", songIds: ["acc2Song"]),
+    ])
+    XCTAssertEqual(store.additions.map(\.playlist.serverId), ["p3"])
+
+    let resultAfterStop = try await coordinator.add(songs: [songB], to: playlist)
+    await coordinator.idle()
+
+    XCTAssertEqual(resultAfterStop, .waiting)
+    XCTAssertEqual(localIds(playlist), ["3", "5", "10T"])
+    XCTAssertEqual(store.additions.map(\.songIds), [["acc2Song"], ["10T"]])
+    XCTAssertEqual(remote.addCalls.count, 2)
+  }
+
   func testNoAnswerEndsTheRun() async throws {
     let other = try makePlaylist(id: "p2", name: "Second")
     await startWithoutNetwork()
@@ -396,6 +430,7 @@ final class PlaylistAdditionsCoordinatorTest: XCTestCase {
       await coordinator.drain()
       XCTAssertEqual(store.additions.first?.answeredErrors, count)
       XCTAssertNil(store.additions.first?.sentSongIds)
+      time += 3600
     }
     XCTAssertEqual(givenUp, [])
 
@@ -407,6 +442,22 @@ final class PlaylistAdditionsCoordinatorTest: XCTestCase {
       [GivenUp(playlistName: "First", songCount: 2, error: answeredError)]
     )
     XCTAssertEqual(remote.addCalls.count, 5)
+  }
+
+  func testFiveAnsweredErrorsWithinAnHourDoNotGiveUp() async throws {
+    await startWithoutNetwork()
+    _ = try await coordinator.add(songs: [songA], to: playlist)
+    network.isConnectedToNetwork = true
+    remote.answer = { [answeredError] _ in .error(answeredError) }
+
+    for _ in 1 ... 5 {
+      await coordinator.drain()
+      time += 60
+    }
+
+    XCTAssertEqual(remote.addCalls.count, 5)
+    XCTAssertEqual(store.additions.first?.answeredErrors, 1)
+    XCTAssertEqual(givenUp, [])
   }
 
   func testARefusalInADrainIsReported() async throws {
@@ -502,6 +553,66 @@ final class PlaylistAdditionsCoordinatorTest: XCTestCase {
 
     XCTAssertEqual(remote.addCalls.count, 1)
     XCTAssertEqual(remote.songIds["p1"], ["3", "5"])
+    XCTAssertEqual(store.additions, [])
+  }
+
+  /// The same after a restart, when only the record is left to tell what happened.
+  func testALostAnswerToTheRemovalSendsNothingAgainAfterARestart() async throws {
+    remote.answer = { _ in .lost }
+    _ = try await coordinator.add(songs: [songA, songB], to: playlist)
+    XCTAssertTrue(coordinator.songWillBeRemoved(at: 2, from: playlist))
+    playlist.remove(at: 2)
+    await startWithoutNetwork()
+    network.isConnectedToNetwork = true
+    remote.answer = { $0.isRemove ? .lost : .ok }
+    await coordinator.drain()
+    XCTAssertEqual(remote.songIds["p1"], ["3", "5"])
+    XCTAssertEqual(store.additions.count, 1)
+
+    coordinator.stop()
+    coordinator = makeCoordinator()
+    coordinator.start()
+    await coordinator.idle()
+
+    XCTAssertEqual(remote.addCalls.count, 1)
+    XCTAssertEqual(remote.songIds["p1"], ["3", "5"])
+    XCTAssertEqual(store.additions, [])
+  }
+
+  func testATrashedSongOfAnEntryInDoubtSendsNothingAgain() async throws {
+    remote.answer = { _ in .lost }
+    _ = try await coordinator.add(songs: [songA, songB], to: playlist)
+    remote.answer = { _ in .ok }
+
+    // the server hides a trashed song in its playlists
+    remote.songIds["p1"] = ["3", "10T"]
+    coordinator.songWasRemovedFromServer(id: "5")
+    coordinator.start()
+    await coordinator.idle()
+
+    XCTAssertEqual(remote.addCalls.count, 1)
+    XCTAssertEqual(remote.calls.filter(\.isRemove), [])
+    XCTAssertEqual(remote.songIds["p1"], ["3", "10T"])
+    XCTAssertEqual(store.additions, [])
+  }
+
+  /// The list that was asked for may be older or newer than the removal: it is asked for again.
+  func testATrashedSongWhileCheckingTheListIsLookedAtAgain() async throws {
+    remote.answer = { _ in .lost }
+    _ = try await coordinator.add(songs: [songA, songB], to: playlist)
+    remote.answer = { _ in .ok }
+    let gate = remote.hold { $0 == .songIds(playlistId: "p1") }
+
+    coordinator.start()
+    await gate.waitUntilReached()
+    remote.songIds["p1"] = ["3", "10T"]
+    coordinator.songWasRemovedFromServer(id: "5")
+    gate.open()
+    await coordinator.idle()
+
+    XCTAssertEqual(remote.addCalls.count, 1)
+    XCTAssertEqual(remote.calls.filter(\.isRemove), [])
+    XCTAssertEqual(remote.songIds["p1"], ["3", "10T"])
     XCTAssertEqual(store.additions, [])
   }
 

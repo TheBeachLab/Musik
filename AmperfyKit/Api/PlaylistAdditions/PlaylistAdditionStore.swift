@@ -41,6 +41,7 @@ struct PlaylistAddition: Codable, Equatable, Identifiable, Sendable {
   let createdAt: Date
   var sentSongIds: [String]? // the songs of a request that got no answer; nil: nothing is in doubt
   var answeredErrors: Int // times the server answered this entry with an error that is no refusal
+  var lastAnsweredErrorAt: Date? // when the last one was counted; absent in older files
 }
 
 // MARK: - PlaylistCreation
@@ -58,6 +59,8 @@ struct PlaylistCreation: Codable, Equatable, Sendable {
 public final class PlaylistAdditionStore {
   static let entryLimit = 100
   static let answeredErrorLimit = 5
+  /// Errors that follow sooner are not counted: a short fault of the server is one error.
+  static let answeredErrorInterval: TimeInterval = 3600
 
   private static let folderName = "PendingPlaylistAdditions"
 
@@ -120,9 +123,18 @@ public final class PlaylistAdditionStore {
     try changeAddition(id) { $0.sentSongIds = nil }
   }
 
-  func countAnsweredError(_ id: UUID) throws -> Int {
-    try changeAddition(id) { $0.answeredErrors += 1 }
-    return additions.first { $0.id == id }?.answeredErrors ?? 0
+  /// Returns how many errors are counted.
+  func countAnsweredError(_ id: UUID, now: Date = Date()) throws -> Int {
+    guard let entry = additions.first(where: { $0.id == id }) else { return 0 }
+    if let last = entry.lastAnsweredErrorAt,
+       now.timeIntervalSince(last) < Self.answeredErrorInterval {
+      return entry.answeredErrors
+    }
+    try changeAddition(id) {
+      $0.answeredErrors += 1
+      $0.lastAnsweredErrorAt = now
+    }
+    return entry.answeredErrors + 1
   }
 
   func remove(_ id: UUID) throws {
@@ -138,10 +150,14 @@ public final class PlaylistAdditionStore {
     return false
   }
 
+  /// For a song the server no longer has: it is not in the server's playlists either, so it also
+  /// leaves the sent songs, which are looked for there.
   func strikeEverywhere(songId: String) throws {
     try change { content in
       for index in content.additions.indices {
         content.additions[index].songIds.removeAll { $0 == songId }
+        let sentSongIds = content.additions[index].sentSongIds?.filter { $0 != songId }
+        content.additions[index].sentSongIds = sentSongIds?.isEmpty == true ? nil : sentSongIds
       }
     }
   }
