@@ -578,3 +578,12 @@ extension UISearchBar {
     return appDelegate.storage.settings.user.isOfflineMode
   }
 }
+
+extension AppDelegate {
+  /// Whether «Add to Playlist» is offered for this account: always in online mode, in offline
+  /// mode only if the additions can wait until the server is reachable.
+  func canAddToPlaylist(of account: @autoclosure () -> Account?) -> Bool {
+    storage.settings.user.isOnlineMode
+      || account().map { getMeta($0.info).playlistAdditions.canKeepAdditions } == true
+  }
+}

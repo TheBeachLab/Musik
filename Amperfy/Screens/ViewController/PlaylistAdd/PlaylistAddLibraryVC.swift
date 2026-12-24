@@ -235,23 +235,28 @@ public class AddToPlaylistManager {
 
       Task { @MainActor in
         do {
+          var result = PlaylistAdditionResult.uploaded
           if let account = playlist.account {
-            try await self.appDelegate.getMeta(account.info).librarySyncer.syncUpload(
-              playlistToAddSongs: playlist,
-              songs: songsToAdd
+            result = try await self.appDelegate.getMeta(account.info).playlistAdditions
+              .add(songs: songsToAdd, to: playlist)
+          } else {
+            self.playlist.append(playables: songsToAdd)
+          }
+          self.onDoneCB?()
+          if result == .waiting {
+            self.appDelegate.eventLogger.info(
+              topic: "Playlist",
+              message: "The server could not be reached. The songs are in the playlist on this device and are sent when the connection is back."
+            )
+          } else if songsToAdd.count > Self.warningElementsToAddCount {
+            self.appDelegate.eventLogger.info(
+              topic: "Add Songs to Playlist",
+              message: "The Playlist \"\(self.playlist.name)\" has been successfully synced to the server.",
+              toast: AlertToastText(title: "Playlist", subtitle: "Uploaded to server")
             )
           }
-          self.playlist.append(playables: songsToAdd)
-          self.onDoneCB?()
         } catch {
           self.appDelegate.eventLogger.report(topic: "Add Songs to Playlist", error: error)
-        }
-        if songsToAdd.count > Self.warningElementsToAddCount {
-          self.appDelegate.eventLogger.info(
-            topic: "Add Songs to Playlist",
-            message: "The Playlist \"\(self.playlist.name)\" has been successfully synced to the server.",
-            toast: AlertToastText(title: "Playlist", subtitle: "Uploaded to server")
-          )
         }
       }
     }

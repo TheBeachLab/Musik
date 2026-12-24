@@ -60,6 +60,7 @@ public typealias PlayContextAtIndexPathCallback = (IndexPath) -> PlayContext?
 struct SwipeDisplaySettings {
   var playContextTypeOfElements: PlayerMode = .music
 
+  @MainActor
   func isAllowedToDisplay(
     actionType: SwipeActionType,
     containable: PlayableContainable,
@@ -88,7 +89,11 @@ struct SwipeDisplaySettings {
       }
     }
     if isOfflineMode,
-       actionType == .addToPlaylist || actionType == .download || actionType == .favorite {
+       actionType == .download || actionType == .favorite ||
+       (
+         actionType == .addToPlaylist && !(UIApplication.shared.delegate as! AppDelegate)
+           .canAddToPlaylist(of: containable.account)
+       ) {
       return false
     }
     if !containable.isFavoritable, actionType == .favorite {

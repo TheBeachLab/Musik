@@ -291,6 +291,18 @@ class PlayerControlView: UIView {
     )
   }
 
+  /// The account of the songs in the context queue, nil if there is none or more than one.
+  private var contextQueueAccount: Account? {
+    var songs = player.getAllPrevQueueItems().filterSongs()
+    if let currentSong = player.currentlyPlaying?.asSong {
+      songs.append(currentSong)
+    }
+    songs.append(contentsOf: player.getAllNextQueueItems().filterSongs())
+    guard let account = songs.first?.account, songs.allSatisfy({ $0.account == account })
+    else { return nil }
+    return account
+  }
+
   func createPlayerOptionsMenu() -> [UIMenuElement] {
     var menuActions = [UIMenuElement]()
     if player.currentlyPlaying != nil || player.prevQueueCount > 0 || player
@@ -368,7 +380,7 @@ class PlayerControlView: UIView {
     switch player.playerMode {
     case .music:
       if player.currentlyPlaying != nil || player.prevQueueCount > 0 || player.nextQueueCount > 0,
-         appDelegate.storage.settings.user.isOnlineMode {
+         appDelegate.canAddToPlaylist(of: contextQueueAccount) {
         let addContextToPlaylist = UIAction(
           title: "Add Context Queue to Playlist",
           image: .playlistPlus,

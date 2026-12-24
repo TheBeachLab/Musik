@@ -74,7 +74,37 @@ public class MetaManager {
   }()
 
   public lazy var librarySyncer: LibrarySyncer = {
-    LibrarySyncerProxy(backendApi: backendApi, account: account, storage: storage)
+    LibrarySyncerProxy(
+      backendApi: backendApi,
+      account: account,
+      storage: storage,
+      playlistAdditions: playlistAdditions
+    )
+  }()
+
+  public lazy var playlistAdditions: PlaylistAdditionsCoordinator = {
+    // not through `librarySyncer`: that one waits for the coordinator's turn
+    PlaylistAdditionsCoordinator(
+      account: account,
+      storage: storage,
+      store: PlaylistAdditionStore.store(at: PlaylistAdditionStore.fileURL(for: account.info)),
+      networkMonitor: networkMonitor,
+      notificationHandler: notificationHandler,
+      remote: { [backendApi, account, storage] in
+        backendApi.createLibrarySyncer(account: account, storage: storage)
+          as? PlaylistAdditionRemote
+      },
+      uploadDirectly: { [backendApi, account, storage] playlist, songs in
+        try await backendApi.createLibrarySyncer(account: account, storage: storage)
+          .syncUpload(playlistToAddSongs: playlist, songs: songs)
+      },
+      onGivenUp: { [eventLogger] name, count, error in
+        eventLogger.info(
+          topic: "Playlist",
+          message: "The server did not take \(count) songs for \"\(name)\": \(error.message)"
+        )
+      }
+    )
   }()
 
   public lazy var songTrashService: SongTrashService = {
@@ -311,6 +341,7 @@ public class MetaManager {
       startDuplicateEntitiesResolverIfNoResumePending()
       startBackgroundLibrarySyncerIfNoResumePending()
       songTrashService.start()
+      playlistAdditions.start()
       return
     }
     isStarted = true
@@ -319,6 +350,7 @@ public class MetaManager {
     artworkDownloadManager.start()
     startBackgroundLibrarySyncerIfNoResumePending()
     songTrashService.start()
+    playlistAdditions.start()
     let scrobbler = createScrobbleSyncer(player: player)
     player.addNotifier(notifier: scrobbler)
   }
@@ -339,6 +371,7 @@ public class MetaManager {
     playableDownloadManager.start()
     startBackgroundLibrarySyncerIfNoResumePending()
     songTrashService.start()
+    playlistAdditions.start()
     let scrobbler = createScrobbleSyncer(player: player)
     player.addNotifier(notifier: scrobbler)
     scrobbler.start()
@@ -371,6 +404,7 @@ public class MetaManager {
     isStarted = false
     scrobbleSyncer?.stop()
     scrobbleSyncer = nil
+    playlistAdditions.stop()
     backgroundLibrarySyncer.stop()
     artworkDownloadManager.stop()
     playableDownloadManager.stop()

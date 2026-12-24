@@ -24,7 +24,7 @@ import Foundation
 import os.log
 
 class SubsonicLibrarySyncer: CommonLibrarySyncer, LibrarySyncer {
-  private let subsonicServerApi: SubsonicServerApi
+  let subsonicServerApi: SubsonicServerApi
 
   private static let maxItemCountToPollAtOnce: Int = 500
   private static let albumCheckpointSaveInterval: Int = 5
@@ -1538,31 +1538,9 @@ class SubsonicLibrarySyncer: CommonLibrarySyncer, LibrarySyncer {
   private func createPlaylistRemote(playlist: Playlist) async throws {
     os_log("Create playlist on server", log: log, type: .info)
     let response = try await subsonicServerApi.requestPlaylistCreate(name: playlist.name)
-    let playlistObjectId = playlist.managedObject.objectID
-    try await storage.async.perform { asyncCompanion in
-      let accountAsync = asyncCompanion.library.getAccount(managedObjectId: self.accountObjectId)
-      let playlistAsync = Playlist(
-        library: asyncCompanion.library,
-        managedObject: asyncCompanion.context.object(with: playlistObjectId) as! PlaylistMO
-      )
-
-      let idParserDelegate = SsIDsParserDelegate(performanceMonitor: self.performanceMonitor)
-      try self.parse(
-        response: response,
-        delegate: idParserDelegate,
-        isThrowingErrorsAllowed: false
-      )
-      let prefetch = asyncCompanion.library.getElements(
-        account: accountAsync,
-        prefetchIDs: idParserDelegate.prefetchIDs
-      )
-
-      let parserDelegate = SsPlaylistSongsParserDelegate(
-        performanceMonitor: self.performanceMonitor,
-        playlist: playlistAsync, account: accountAsync,
-        library: asyncCompanion.library, prefetch: prefetch
-      )
-      try self.parse(response: response, delegate: parserDelegate)
+    if let error = await errorResponse(of: response) { throw error }
+    if let createdId = SubsonicPlaylistAnswer.createdPlaylistId(in: response.data) {
+      playlist.id = createdId
     }
     // Old api version -> need to match the created playlist via name
     if playlist.id == "" {

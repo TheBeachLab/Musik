@@ -188,11 +188,16 @@ class PlaylistEditVC: SingleSnapshotFetchedResultsTableViewController<PlaylistIt
       do {
         for item in selectedItemsSorted {
           guard let index = self.playlist.getFirstIndex(item: item) else { continue }
-          try await self.appDelegate.getMeta(self.account.info).librarySyncer
-            .syncUpload(
-              playlistToDeleteSong: self.playlist,
-              index: index
-            )
+          // a song that still waits to be added is not on the server: nothing to remove there
+          let wasWaiting = self.appDelegate.getMeta(self.account.info).playlistAdditions
+            .songWillBeRemoved(at: index, from: self.playlist)
+          if !wasWaiting {
+            try await self.appDelegate.getMeta(self.account.info).librarySyncer
+              .syncUpload(
+                playlistToDeleteSong: self.playlist,
+                index: index
+              )
+          }
           self.playlist.remove(at: index)
         }
       } catch {
