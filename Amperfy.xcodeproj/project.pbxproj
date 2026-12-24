@@ -205,6 +205,7 @@
 		3E259BB6C3BA5E7278C240AF /* DownloadTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB890C7F92FDC39784593C50 /* DownloadTest.swift */; };
 		8FF248EB9B0D80F89B4CDE2F /* StubURLProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = 310AB5B786F9BAE369DE0F31 /* StubURLProtocol.swift */; };
 		53A7168C117D9ED7B639226B /* SongTrashClientTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 602886B19E7550F4750BB484 /* SongTrashClientTest.swift */; };
+		8A1F3C5E9B2D47A6C0E41B7D /* SongTrashServiceTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D92A7E1C4F6803B9E2A6C14 /* SongTrashServiceTest.swift */; };
 		50BE5D4A2850F4C900156FC6 /* SongTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 504C719023BAD112001F82C7 /* SongTest.swift */; };
 		907A960F28CAA324B82D4903 /* SongsFetchedResultsControllerTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 45B693103EB659F5851BB3CF /* SongsFetchedResultsControllerTest.swift */; };
 		A8E1C0DE5E77100000000002 /* SettingsTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8E1C0DE5E77100000000001 /* SettingsTest.swift */; };
@@ -317,6 +318,7 @@
 		50C9D63E284FA9C7007F18D0 /* BackgroundLibrarySyncer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 509A7D8128059A0D009791D1 /* BackgroundLibrarySyncer.swift */; };
 		50C9D63F284FA9C7007F18D0 /* ScrobbleSyncer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5086F8822239A2B700546F5A /* ScrobbleSyncer.swift */; };
 		3EABD3482C4ADE43FF6F639D /* SongTrashClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = D060965A84E307319A8B134E /* SongTrashClient.swift */; };
+		B3E70C92A15D4F8E6A092D7B /* SongTrashService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2C68F1A4D0B9735E8C41A6F9 /* SongTrashService.swift */; };
 		50C9D640284FA9C7007F18D0 /* AutoDownloadLibrarySyncer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 509A7D832806A232009791D1 /* AutoDownloadLibrarySyncer.swift */; };
 		50C9D641284FA9C7007F18D0 /* EventLogger.swift in Sources */ = {isa = PBXBuildFile; fileRef = 50CDF201264BB1C000F83EF6 /* EventLogger.swift */; };
 		50C9D642284FA9C7007F18D0 /* GenericXmlParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5077F954222C58A10099CA91 /* GenericXmlParser.swift */; };
@@ -765,6 +767,7 @@
 		AB890C7F92FDC39784593C50 /* DownloadTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DownloadTest.swift; sourceTree = "<group>"; };
 		310AB5B786F9BAE369DE0F31 /* StubURLProtocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StubURLProtocol.swift; sourceTree = "<group>"; };
 		602886B19E7550F4750BB484 /* SongTrashClientTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SongTrashClientTest.swift; sourceTree = "<group>"; };
+		5D92A7E1C4F6803B9E2A6C14 /* SongTrashServiceTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SongTrashServiceTest.swift; sourceTree = "<group>"; };
 		504C719023BAD112001F82C7 /* SongTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SongTest.swift; sourceTree = "<group>"; };
 		45B693103EB659F5851BB3CF /* SongsFetchedResultsControllerTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SongsFetchedResultsControllerTest.swift; sourceTree = "<group>"; };
 		A8E1C0DE5E77100000000001 /* SettingsTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsTest.swift; sourceTree = "<group>"; };
@@ -863,6 +866,7 @@
 		5086F88022399F3700546F5A /* SubsonicLibrarySyncer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SubsonicLibrarySyncer.swift; sourceTree = "<group>"; };
 		5086F8822239A2B700546F5A /* ScrobbleSyncer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScrobbleSyncer.swift; sourceTree = "<group>"; };
 		D060965A84E307319A8B134E /* SongTrashClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SongTrashClient.swift; sourceTree = "<group>"; };
+		2C68F1A4D0B9735E8C41A6F9 /* SongTrashService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SongTrashService.swift; sourceTree = "<group>"; };
 		5086F884223A1E4600546F5A /* SsPingParserDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SsPingParserDelegate.swift; sourceTree = "<group>"; };
 		5086F886223BD68B00546F5A /* SsArtistParserDelegate.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SsArtistParserDelegate.swift; sourceTree = "<group>"; };
 		5086F88A223E867500546F5A /* SsAlbumParserDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SsAlbumParserDelegate.swift; sourceTree = "<group>"; };
@@ -2290,6 +2294,7 @@
 			isa = PBXGroup;
 			children = (
 				602886B19E7550F4750BB484 /* SongTrashClientTest.swift */,
+				5D92A7E1C4F6803B9E2A6C14 /* SongTrashServiceTest.swift */,
 			);
 			path = SongTrash;
 			sourceTree = "<group>";
@@ -2298,6 +2303,7 @@
 			isa = PBXGroup;
 			children = (
 				D060965A84E307319A8B134E /* SongTrashClient.swift */,
+				2C68F1A4D0B9735E8C41A6F9 /* SongTrashService.swift */,
 			);
 			path = SongTrash;
 			sourceTree = "<group>";
@@ -2944,6 +2950,7 @@
 				50C9D71828508005007F18D0 /* CommonString.swift in Sources */,
 				50C9D63F284FA9C7007F18D0 /* ScrobbleSyncer.swift in Sources */,
 				3EABD3482C4ADE43FF6F639D /* SongTrashClient.swift in Sources */,
+				B3E70C92A15D4F8E6A092D7B /* SongTrashService.swift in Sources */,
 				50381FD12D8F1623002DD0E7 /* IDsParserDelegate.swift in Sources */,
 				50C9D648284FAA02007F18D0 /* SsPingParserDelegate.swift in Sources */,
 				50C9D6A8284FAA7F007F18D0 /* CoreDataMigrationExtensions.swift in Sources */,
@@ -3053,6 +3060,7 @@
 				3E259BB6C3BA5E7278C240AF /* DownloadTest.swift in Sources */,
 				8FF248EB9B0D80F89B4CDE2F /* StubURLProtocol.swift in Sources */,
 				53A7168C117D9ED7B639226B /* SongTrashClientTest.swift in Sources */,
+				8A1F3C5E9B2D47A6C0E41B7D /* SongTrashServiceTest.swift in Sources */,
 				907A960F28CAA324B82D4903 /* SongsFetchedResultsControllerTest.swift in Sources */,
 				A8E1C0DE5E77100000000002 /* SettingsTest.swift in Sources */,
 				50CEC6492D1F41A400D0E696 /* RadiosExampleParserTest.swift in Sources */,

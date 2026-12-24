@@ -77,6 +77,21 @@ public class MetaManager {
     LibrarySyncerProxy(backendApi: backendApi, account: account, storage: storage)
   }()
 
+  public lazy var songTrashService: SongTrashService = {
+    let storage = storage
+    let account = account
+    let networkMonitor = networkMonitor
+    return SongTrashService(
+      credentials: { storage.settings.accounts.getSetting(account.info).read.loginCredentials },
+      clientCertificate: {
+        ClientCertificateManager.shared.credential(accountIdent: account.ident)
+      },
+      isOnlineMode: { storage.settings.user.isOnlineMode },
+      isConnected: { networkMonitor.isConnectedToNetwork },
+      notificationHandler: notificationHandler
+    )
+  }()
+
   public lazy var duplicateEntitiesResolver: DuplicateEntitiesResolver = {
     DuplicateEntitiesResolver(account: account, storage: storage)
   }()
@@ -295,6 +310,7 @@ public class MetaManager {
     guard !isStarted else {
       startDuplicateEntitiesResolverIfNoResumePending()
       startBackgroundLibrarySyncerIfNoResumePending()
+      songTrashService.start()
       return
     }
     isStarted = true
@@ -302,6 +318,7 @@ public class MetaManager {
     playableDownloadManager.start()
     artworkDownloadManager.start()
     startBackgroundLibrarySyncerIfNoResumePending()
+    songTrashService.start()
     let scrobbler = createScrobbleSyncer(player: player)
     player.addNotifier(notifier: scrobbler)
   }
@@ -321,6 +338,7 @@ public class MetaManager {
     artworkDownloadManager.start()
     playableDownloadManager.start()
     startBackgroundLibrarySyncerIfNoResumePending()
+    songTrashService.start()
     let scrobbler = createScrobbleSyncer(player: player)
     player.addNotifier(notifier: scrobbler)
     scrobbler.start()
