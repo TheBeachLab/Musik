@@ -27,6 +27,7 @@ final class SongTrashServiceTest: XCTestCase {
   private let notificationHandler = EventNotificationHandler()
   private var isOnlineMode = true
   private var isConnected = true
+  private var activeAddress: String?
 
   override func setUp() {
     StubURLProtocol.reset()
@@ -37,14 +38,17 @@ final class SongTrashServiceTest: XCTestCase {
   }
 
   private func makeService(serverUrl: String = "https://music.example/music") -> SongTrashService {
-    let credentials = LoginCredentials(
+    var credentials = LoginCredentials(
       serverUrl: serverUrl,
       username: "ana",
       password: "secret",
       backendApi: .subsonic
     )
     return SongTrashService(
-      credentials: { credentials },
+      credentials: {
+        credentials.activeBackendServerUrl = self.activeAddress ?? serverUrl
+        return credentials
+      },
       clientCertificate: { nil },
       isOnlineMode: { self.isOnlineMode },
       isConnected: { self.isConnected },
@@ -178,6 +182,67 @@ final class SongTrashServiceTest: XCTestCase {
     await asked.refresh()
     XCTAssertEqual(asked.state, .yes(retentionDays: 30))
     XCTAssertEqual(other.state, .unknown)
+  }
+
+  func testALateAnswerDoesNotUndoARefusal() async {
+    answerThatThereIsATrash()
+    let service = makeService()
+    await service.refresh()
+    let gate = StubURLProtocol.Gate()
+    let questionArrived = expectation(description: "the question is in flight")
+    StubURLProtocol.respond { request in
+      guard request.url?.lastPathComponent == "capabilities"
+      else { return .success(.init(status: 403)) }
+      questionArrived.fulfill()
+      let body = Data(#"{"trash": true, "retentionDays": 30}"#.utf8)
+      return .success(.init(status: 200, body: body, gate: gate))
+    }
+    let question = Task { await service.refresh() }
+    await fulfillment(of: [questionArrived], timeout: 5)
+    let outcome = await service.trash(songId: "song-1")
+    XCTAssertEqual(outcome, .notAllowed)
+    gate.open()
+    await question.value
+    XCTAssertEqual(service.state, .no)
+    XCTAssertFalse(service.isRemovalOffered(isSingleSong: true))
+  }
+
+  func testAnAnswerCountsOnlyForItsAddress() async {
+    answerThatThereIsATrash()
+    let service = makeService()
+    await service.refresh()
+    activeAddress = "https://other.example"
+    XCTAssertFalse(service.isRemovalOffered(isSingleSong: true))
+    XCTAssertFalse(service.isRemovalOffered(isSingleSong: true))
+    await service.latestQuestion?.value
+    XCTAssertEqual(StubURLProtocol.requests.count, 2)
+    XCTAssertEqual(
+      StubURLProtocol.requests.last?.url?.absoluteString,
+      "https://other.example/musik/v1/capabilities"
+    )
+    XCTAssertTrue(service.isRemovalOffered(isSingleSong: true))
+
+    activeAddress = "http://music.example"
+    XCTAssertFalse(service.isRemovalOffered(isSingleSong: true))
+    await service.latestQuestion?.value
+    XCTAssertEqual(service.state, .no)
+    XCTAssertEqual(StubURLProtocol.requests.count, 2)
+  }
+
+  func testAFailedQuestionForANewAddressIsNotRepeated() async {
+    answerThatThereIsATrash()
+    let service = makeService()
+    await service.refresh()
+    answer(500)
+    activeAddress = "https://other.example"
+    XCTAssertFalse(service.isRemovalOffered(isSingleSong: true))
+    await service.latestQuestion?.value
+    XCTAssertFalse(service.isRemovalOffered(isSingleSong: true))
+    await service.latestQuestion?.value
+    XCTAssertEqual(StubURLProtocol.requests.count, 2)
+
+    activeAddress = nil
+    XCTAssertTrue(service.isRemovalOffered(isSingleSong: true))
   }
 
   func testStartAsksAndRegistersOnce() async throws {

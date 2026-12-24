@@ -29,6 +29,34 @@ final class StubURLProtocol: URLProtocol {
     var status: Int
     var headers: [String: String] = [:]
     var body = Data()
+    /// The answer is kept back until the gate is opened; other requests go on meanwhile.
+    var gate: Gate?
+  }
+
+  final class Gate: Sendable {
+    private struct State {
+      var isOpen = false
+      var waiting: [@Sendable () -> ()] = []
+    }
+
+    private let state = OSAllocatedUnfairLock(initialState: State())
+
+    func open() {
+      let waiting = state.withLock { state in
+        state.isOpen = true
+        defer { state.waiting = [] }
+        return state.waiting
+      }
+      waiting.forEach { $0() }
+    }
+
+    fileprivate func whenOpen(_ action: @escaping @Sendable () -> ()) {
+      let isOpen = state.withLock { state in
+        if !state.isOpen { state.waiting.append(action) }
+        return state.isOpen
+      }
+      if isOpen { action() }
+    }
   }
 
   private struct State {
@@ -71,29 +99,45 @@ final class StubURLProtocol: URLProtocol {
     case let .failure(error):
       client?.urlProtocol(self, didFailWithError: error)
     case let .success(answer):
-      guard let response = HTTPURLResponse(
-        url: url,
-        statusCode: answer.status,
-        httpVersion: "HTTP/1.1",
-        headerFields: answer.headers
-      ) else {
-        client?.urlProtocol(self, didFailWithError: URLError(.badServerResponse))
+      guard let gate = answer.gate else {
+        deliver(answer, to: url)
         return
       }
-      // A redirect has to be announced, or the session would never consider following it.
-      if (300 ..< 400).contains(answer.status),
-         let location = answer.headers["Location"],
-         let target = URL(string: location) {
-        client?.urlProtocol(
-          self,
-          wasRedirectedTo: URLRequest(url: target),
-          redirectResponse: response
-        )
+      // the client has to be called on the thread the loading started on
+      nonisolated(unsafe) let loading = self
+      nonisolated(unsafe) let runLoop = CFRunLoopGetCurrent()
+      gate.whenOpen {
+        CFRunLoopPerformBlock(runLoop, CFRunLoopMode.commonModes.rawValue) {
+          loading.deliver(answer, to: url)
+        }
+        CFRunLoopWakeUp(runLoop)
       }
-      client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
-      client?.urlProtocol(self, didLoad: answer.body)
-      client?.urlProtocolDidFinishLoading(self)
     }
+  }
+
+  private func deliver(_ answer: Answer, to url: URL) {
+    guard let response = HTTPURLResponse(
+      url: url,
+      statusCode: answer.status,
+      httpVersion: "HTTP/1.1",
+      headerFields: answer.headers
+    ) else {
+      client?.urlProtocol(self, didFailWithError: URLError(.badServerResponse))
+      return
+    }
+    // A redirect has to be announced, or the session would never consider following it.
+    if (300 ..< 400).contains(answer.status),
+       let location = answer.headers["Location"],
+       let target = URL(string: location) {
+      client?.urlProtocol(
+        self,
+        wasRedirectedTo: URLRequest(url: target),
+        redirectResponse: response
+      )
+    }
+    client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+    client?.urlProtocol(self, didLoad: answer.body)
+    client?.urlProtocolDidFinishLoading(self)
   }
 
   override func stopLoading() {}

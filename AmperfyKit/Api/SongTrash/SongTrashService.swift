@@ -73,7 +73,14 @@ public final class SongTrashService: NSObject {
   private let notificationHandler: EventNotificationHandler
   private let client: SongTrashClient
   private var isRegistered = false
-  private var latestQuestion: Task<(), Never>?
+  /// The server address `state` was answered for
+  private var answeredAddress: String?
+  /// The address the last question was for, or is about to be for
+  private var askedAddress: String?
+  /// Removals refused so far: a question sent before a refusal no longer counts
+  private var refusalCount = 0
+  /// The last question started; read by the tests to await it
+  private(set) var latestQuestion: Task<(), Never>?
 
   init(
     credentials: @escaping @MainActor () -> LoginCredentials?,
@@ -108,22 +115,24 @@ public final class SongTrashService: NSObject {
     Task { await refresh() }
   }
 
-  /// One question at a time: a later one is sent after the answer to the earlier one, so an
-  /// older answer never replaces a newer one.
   public func refresh() async {
-    let earlierQuestion = latestQuestion
-    let question = Task {
-      await earlierQuestion?.value
-      await ask()
-    }
-    latestQuestion = question
-    await question.value
+    await startQuestion().value
   }
 
+  /// `state` counts only for the address it was answered for. For another one nothing is offered
+  /// and the question is asked again, once per address.
   public func isRemovalOffered(isSingleSong: Bool) -> Bool {
-    SongTrashRule.isRemovalOffered(
+    let address = credentials()?.activeBackendServerUrl
+    let isAnswerForAddress = address != nil && address == answeredAddress
+    if isAnswerForAddress {
+      askedAddress = address
+    } else if let address, address != askedAddress, isOnlineMode(), isConnected() {
+      askedAddress = address
+      _ = startQuestion()
+    }
+    return SongTrashRule.isRemovalOffered(
       isSingleSong: isSingleSong,
-      state: state,
+      state: isAnswerForAddress ? state : .unknown,
       isOnlineMode: isOnlineMode(),
       isConnected: isConnected()
     )
@@ -141,13 +150,29 @@ public final class SongTrashService: NSObject {
     let reply = await client.send(request, clientCertificate: clientCertificate())
     let outcome = SongTrashRequest.outcome(from: reply)
     if outcome == .notAllowed {
+      refusalCount += 1
       state = .no
+      answeredAddress = credentials.activeBackendServerUrl
     }
     return outcome
   }
 
+  /// One question at a time: a later one is sent after the answer to the earlier one, so the
+  /// answers arrive in the order of the questions.
+  private func startQuestion() -> Task<(), Never> {
+    let earlierQuestion = latestQuestion
+    let question = Task {
+      await earlierQuestion?.value
+      await ask()
+    }
+    latestQuestion = question
+    return question
+  }
+
   private func ask() async {
     guard isOnlineMode(), isConnected(), let credentials = credentials() else { return }
+    let address = credentials.activeBackendServerUrl
+    askedAddress = address
     guard let request = SongTrashRequest.make(
       path: "capabilities",
       fields: [],
@@ -155,10 +180,15 @@ public final class SongTrashService: NSObject {
     )
     else {
       state = .no
+      answeredAddress = address
       return
     }
+    let refusalsBefore = refusalCount
     let reply = await client.send(request, clientCertificate: clientCertificate())
-    state = SongTrashRule.next(after: state, answer: SongTrashRequest.capability(from: reply))
+    let answer = SongTrashRequest.capability(from: reply)
+    guard refusalCount == refusalsBefore, answer != .unknown else { return }
+    state = SongTrashRule.next(after: state, answer: answer)
+    answeredAddress = address
   }
 
   @objc
