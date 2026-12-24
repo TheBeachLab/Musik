@@ -101,7 +101,7 @@ extension LibrarySyncerProxy: LibrarySyncer {
   }
 
   @MainActor
-  func syncSongsOfChangedAlbums() async throws {
+  func syncSongsOfChangedAlbums() async throws -> Bool {
     try await activeSyncer.syncSongsOfChangedAlbums()
   }
 

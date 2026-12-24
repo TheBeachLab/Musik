@@ -65,6 +65,8 @@ class HomeManager: NSObject {
   public static let sectionMaxItemCount = 20
   /// Home asks for all albums at most this often
   private static let changedAlbumsSyncInterval: TimeInterval = 5 * 60
+  /// Shared: the Mac creates a new Home for each click in the sidebar
+  private static var changedAlbumsSyncDates = [AccountInfo: Date]()
 
   public var orderedVisibleSections: [HomeSection]
   public var data: [HomeSection: [HomeItem]] = [:]
@@ -83,7 +85,6 @@ class HomeManager: NSObject {
   private var albumsNewestFetchController: AlbumFetchedResultsController?
   private var songsRecentlyPlayedFetchController: SongsByDateFetchedResultsController?
   private var songsNewestFetchController: SongsByDateFetchedResultsController?
-  private var changedAlbumsSyncDate: Date?
   private var playlistsLastTimePlayedFetchController: PlaylistFetchedResultsController?
   private var podcastEpisodesFetchedController: PodcastEpisodesReleaseDateFetchedResultsController?
   private var podcastsFetchedController: PodcastFetchedResultsController?
@@ -252,13 +253,15 @@ class HomeManager: NSObject {
 
   /// The newest albums bring their songs. Songs added to an older album only show in its song count.
   private func syncSongsOfChangedAlbums() async {
-    if let changedAlbumsSyncDate,
-       abs(changedAlbumsSyncDate.timeIntervalSinceNow) < Self.changedAlbumsSyncInterval { return }
-    changedAlbumsSyncDate = Date()
+    let accountInfo = account.info
+    if let lastDate = Self.changedAlbumsSyncDates[accountInfo],
+       abs(lastDate.timeIntervalSinceNow) < Self.changedAlbumsSyncInterval { return }
+    Self.changedAlbumsSyncDates[accountInfo] = Date()
     do {
-      try await getMeta(account.info).librarySyncer.syncSongsOfChangedAlbums()
+      let isServerAsked = try await getMeta(accountInfo).librarySyncer.syncSongsOfChangedAlbums()
+      if !isServerAsked { Self.changedAlbumsSyncDates[accountInfo] = nil }
     } catch {
-      changedAlbumsSyncDate = nil
+      Self.changedAlbumsSyncDates[accountInfo] = nil
       eventLogger.report(topic: "Newest Songs Sync", error: error)
     }
   }

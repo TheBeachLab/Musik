@@ -30,6 +30,7 @@ final class SubsonicChangedAlbumsTest: XCTestCase {
   private var account: Account!
   private var syncer: SubsonicLibrarySyncer!
   private var context: NSManagedObjectContext!
+  private var networkMonitor: MOCK_SwitchableNetworkMonitor!
 
   override func setUp() async throws {
     let cdHelper = CoreDataHelper()
@@ -55,10 +56,11 @@ final class SubsonicChangedAlbumsTest: XCTestCase {
       backendApi: .subsonic
     ))
     library.saveContext()
+    networkMonitor = MOCK_SwitchableNetworkMonitor()
     syncer = SubsonicLibrarySyncer(
       subsonicServerApi: api,
       account: account,
-      networkMonitor: MOCK_SwitchableNetworkMonitor(),
+      networkMonitor: networkMonitor,
       performanceMonitor: MOCK_PerformanceMonitor(),
       storage: storage,
       eventLogger: eventLogger
@@ -85,7 +87,7 @@ final class SubsonicChangedAlbumsTest: XCTestCase {
   }
 
   /// The albums of the server with the ids of their songs.
-  private func serverHas(_ albums: [String: [String]]) {
+  private func serverHas(_ albums: [String: [String]], failing failedAlbumId: String? = nil) {
     StubURLProtocol.respond { request in
       let url = request.url!
       let query = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
@@ -100,6 +102,7 @@ final class SubsonicChangedAlbumsTest: XCTestCase {
         content = "<albumList2>\(content)</albumList2>"
       case "getAlbum":
         let id = value("id")!
+        guard id != failedAlbumId else { return .failure(URLError(.networkConnectionLost)) }
         content = tag(id, albums[id]!.map {
           "<song id=\"\($0)\" title=\"\($0)\" albumId=\"\(id)\" album=\"\(id)\" size=\"1\" "
             + "created=\"2026-12-24T20:00:00Z\"/>"
@@ -132,9 +135,10 @@ final class SubsonicChangedAlbumsTest: XCTestCase {
     library.saveContext()
     serverHas(["same": ["s1", "s2"], "grown": ["g1", "g2"], "shrunk": ["d1"]])
 
-    try await syncer.syncSongsOfChangedAlbums()
+    let isServerAsked = try await syncer.syncSongsOfChangedAlbums()
     context.refreshAllObjects()
 
+    XCTAssertTrue(isServerAsked)
     XCTAssertEqual(fetchedAlbumIds, ["grown", "shrunk"])
     XCTAssertEqual(Set(same.songs.map(\.id)), ["s1", "s2"])
     XCTAssertEqual(Set(grown.songs.map(\.id)), ["g1", "g2"])
@@ -152,10 +156,32 @@ final class SubsonicChangedAlbumsTest: XCTestCase {
     library.saveContext()
     serverHas(["grown": ["g1", "g2"]])
 
-    try await syncer.syncSongsOfChangedAlbums()
-    try await syncer.syncSongsOfChangedAlbums()
+    _ = try await syncer.syncSongsOfChangedAlbums()
+    _ = try await syncer.syncSongsOfChangedAlbums()
 
     XCTAssertEqual(fetchedAlbumIds, ["grown"])
+  }
+
+  func testAlbumWhoseSongsCouldNotBeFetchedIsTriedAgain() async throws {
+    let grown = createAlbum("grown", songIds: ["g1"])
+    library.saveContext()
+    serverHas(["grown": ["g1", "g2"]], failing: "grown")
+    _ = try await syncer.syncSongsOfChangedAlbums()
+    context.refreshAllObjects()
+    XCTAssertEqual(grown.songs.map(\.id), ["g1"])
+
+    serverHas(["grown": ["g1", "g2"]])
+    _ = try await syncer.syncSongsOfChangedAlbums()
+    context.refreshAllObjects()
+
+    XCTAssertEqual(Set(grown.songs.map(\.id)), ["g1", "g2"])
+  }
+
+  func testServerIsNotAskedWithoutNetwork() async throws {
+    networkMonitor.isConnectedToNetwork = false
+    let isServerAsked = try await syncer.syncSongsOfChangedAlbums()
+    XCTAssertFalse(isServerAsked)
+    XCTAssertTrue(StubURLProtocol.requests.isEmpty)
   }
 
   func testAlbumsWhoseSongsWereNeverSyncedAreLeftToTheBackgroundSync() async throws {
@@ -163,7 +189,7 @@ final class SubsonicChangedAlbumsTest: XCTestCase {
     library.saveContext()
     serverHas(["unsynced": ["u1"], "unknown": ["n1"]])
 
-    try await syncer.syncSongsOfChangedAlbums()
+    _ = try await syncer.syncSongsOfChangedAlbums()
 
     XCTAssertEqual(fetchedAlbumIds, [])
   }
@@ -174,7 +200,7 @@ final class SubsonicChangedAlbumsTest: XCTestCase {
     StubURLProtocol.respond { _ in .failure(URLError(.timedOut)) }
 
     do {
-      try await syncer.syncSongsOfChangedAlbums()
+      _ = try await syncer.syncSongsOfChangedAlbums()
       XCTFail("nothing was thrown")
     } catch {}
     context.refreshAllObjects()

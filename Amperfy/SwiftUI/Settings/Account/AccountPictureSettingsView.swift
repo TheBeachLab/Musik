@@ -120,13 +120,21 @@ final class AccountPicturePicker: NSObject {
   }
 
   private func present(_ picker: UIViewController) {
-    var presenter = UIApplication.shared.connectedScenes
-      .compactMap { ($0 as? UIWindowScene)?.keyWindow }
-      .first { $0.isKeyWindow }?.rootViewController
+    // on the Mac the settings have a window of their own
+    let settingsWindow = UIApplication.shared.connectedScenes
+      .compactMap { ($0.delegate as? SettingsSceneDelegate)?.window }.first
+    var presenter = (settingsWindow ?? AppDelegate.mainSceneDelegate?.window)?.rootViewController
     while let presented = presenter?.presentedViewController {
       presenter = presented
     }
     presenter?.present(picker, animated: true)
+  }
+
+  private func finish(_ picked: Result<Data, Error>?) {
+    // released: it holds the view, which holds this object
+    let onPicked = onPicked
+    self.onPicked = nil
+    if let picked { onPicked?(picked) }
   }
 }
 
@@ -136,12 +144,10 @@ extension AccountPicturePicker: PHPickerViewControllerDelegate {
   func picker(_ picker: PHPickerViewController, didFinishPicking results: [PHPickerResult]) {
     picker.delegate = nil
     picker.dismiss(animated: true)
-    guard let photo = results.first else { return }
-    photo.itemProvider.loadDataRepresentation(for: .image) { data, error in
+    guard let photo = results.first else { return finish(nil) }
+    _ = photo.itemProvider.loadDataRepresentation(for: .image) { data, error in
       Task { @MainActor in
-        self.onPicked?(
-          data.map { .success($0) } ?? .failure(error ?? AccountPictureError.noPicture)
-        )
+        self.finish(data.map { .success($0) } ?? .failure(error ?? AccountPictureError.noPicture))
       }
     }
   }
@@ -156,9 +162,13 @@ extension AccountPicturePicker: UIDocumentPickerDelegate {
   ) {
     // The picker can report the same pick twice (e.g. on a double tap)
     controller.delegate = nil
-    guard let url = urls.first else { return }
+    guard let url = urls.first else { return finish(nil) }
     let isScoped = url.startAccessingSecurityScopedResource()
     defer { if isScoped { url.stopAccessingSecurityScopedResource() } }
-    onPicked?(Result { try Data(contentsOf: url) })
+    finish(Result { try Data(contentsOf: url) })
+  }
+
+  func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
+    finish(nil)
   }
 }

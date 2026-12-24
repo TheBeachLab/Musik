@@ -1489,8 +1489,8 @@ class SubsonicLibrarySyncer: CommonLibrarySyncer, LibrarySyncer {
   }
 
   @MainActor
-  func syncSongsOfChangedAlbums() async throws {
-    guard isSyncAllowed else { return }
+  func syncSongsOfChangedAlbums() async throws -> Bool {
+    guard isSyncAllowed else { return false }
     var targets = [AlbumSyncTarget]()
     var offset = 0
     var albumCount = 0
@@ -1516,9 +1516,11 @@ class SubsonicLibrarySyncer: CommonLibrarySyncer, LibrarySyncer {
           library: asyncCompanion.library
         )
         try self.parse(response: response, delegate: parserDelegate)
-        // albums never synced are left to the background sync
+        // Albums without any song yet are left to the background sync. One with songs that is not
+        // marked as synced may be here because its last fetch failed
         let changedAlbums = parserDelegate.parsedAlbums.filter {
-          $0.isSongsMetaDataSynced && $0.remoteSongCount != $0.managedObject.songs?.count
+          let songCount = $0.managedObject.songs?.count ?? 0
+          return ($0.isSongsMetaDataSynced || songCount > 0) && $0.remoteSongCount != songCount
         }
         changedAlbums.forEach { $0.isSongsMetaDataSynced = false }
         return (
@@ -1534,6 +1536,7 @@ class SubsonicLibrarySyncer: CommonLibrarySyncer, LibrarySyncer {
     } while albumCount >= Self.maxItemCountToPollAtOnce
     os_log("Sync songs of %i changed albums", log: log, type: .info, targets.count)
     await syncSongsInBackground(targets: targets) { false }
+    return true
   }
 
   /// Returns the number of albums newly marked as synced.

@@ -72,7 +72,7 @@ class AlbumCollectionCell: BasicCollectionCell {
   }
 
   private var container: PlayableContainable?
-  private var rootView: UICollectionViewController?
+  private weak var rootView: UICollectionViewController?
   private var rootFlowLayout: UICollectionViewDelegateFlowLayout?
   private var itemWidth: CGFloat?
 

@@ -162,9 +162,10 @@ public protocol LibrarySyncer: Sendable {
   ) async
   @MainActor
   func syncAllSongs(isCancelled: @escaping @Sendable () -> Bool) async throws -> Bool
-  /// Songs added to or removed from albums whose songs were already synced
+  /// Songs added to or removed from albums whose songs were already synced. Returns false if the
+  /// server was not asked, e.g. without a network
   @MainActor
-  func syncSongsOfChangedAlbums() async throws
+  func syncSongsOfChangedAlbums() async throws -> Bool
   @MainActor
   func sync(song: Song) async throws
   @MainActor
@@ -235,8 +236,9 @@ public protocol LibrarySyncer: Sendable {
 
 extension LibrarySyncer {
   @MainActor
-  public func syncSongsOfChangedAlbums() async throws {
+  public func syncSongsOfChangedAlbums() async throws -> Bool {
     // only for servers whose syncer supports it
+    false
   }
 }
 

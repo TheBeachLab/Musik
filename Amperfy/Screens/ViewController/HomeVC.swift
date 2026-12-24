@@ -113,6 +113,12 @@ final class HomeVC: UICollectionViewController {
       name: .offlineModeChanged,
       object: nil
     )
+    appDelegate.notificationHandler.register(
+      self,
+      selector: #selector(refreshAfterReturnToApp),
+      name: UIApplication.willEnterForegroundNotification,
+      object: nil
+    )
   }
 
   override func viewWillAppear(_ animated: Bool) {
@@ -204,11 +210,12 @@ final class HomeVC: UICollectionViewController {
     dataSource = UICollectionViewDiffableDataSource<
       HomeSection,
       HomeItem
-    >(collectionView: collectionView) { collectionView, indexPath, item in
+    >(collectionView: collectionView) { [weak self] collectionView, indexPath, item in
       let cell = collectionView.dequeueReusableCell(
         withReuseIdentifier: AlbumCollectionCell.typeName,
         for: indexPath
       ) as! AlbumCollectionCell
+      guard let self else { return cell }
       cell.display(
         container: item.playableContainable,
         rootView: self,
@@ -278,6 +285,14 @@ final class HomeVC: UICollectionViewController {
     sharedHome.createFetchController()
     // a Home on screen fetches the newest elements right away (a hidden one in viewIsAppearing)
     guard isAppeared, viewIfLoaded?.window != nil else { return }
+    sharedHome.updateFromRemote()
+  }
+
+  /// viewIsAppearing is not called for a Home that was on screen when the app was left
+  @objc
+  private func refreshAfterReturnToApp() {
+    guard appDelegate.isAccountStarted(account.info), isAppeared,
+          viewIfLoaded?.window != nil else { return }
     sharedHome.updateFromRemote()
   }
 
