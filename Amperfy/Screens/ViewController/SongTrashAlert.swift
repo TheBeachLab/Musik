@@ -77,6 +77,7 @@ enum SongTrashAlert {
         downloadManager: meta.playableDownloadManager,
         notificationHandler: appDelegate.notificationHandler
       )
+      meta.playlistAdditions.songWasRemovedFromServer(id: song.id)
     case .loginRefused:
       eventLogger.info(
         topic: topic,

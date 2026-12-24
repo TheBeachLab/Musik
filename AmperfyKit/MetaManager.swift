@@ -337,6 +337,7 @@ public class MetaManager {
     os_log("Start background manager after sync", log: self.log, type: .info)
     // Already started at launch while its initial sync was resumed: only the background
     // library sync and the duplicate resolver, which waited for the resume, are left
+    // to start; the song trash service and the playlist additions are started again (safe twice)
     guard !isStarted else {
       startDuplicateEntitiesResolverIfNoResumePending()
       startBackgroundLibrarySyncerIfNoResumePending()

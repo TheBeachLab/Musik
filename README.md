@@ -2,7 +2,7 @@
 > changed by TheBeachLab from 24 December 2026 on and distributed under the same licence, GPL 3
 > (see `LICENSE`). Branch `master` is Amperfy unchanged; Musik is the branch `musik`.
 >
-> What differs: its own name, identifier and icon, and no CarPlay yet.
+> What differs: its own name, identifier and icon; no CarPlay yet; a song can be removed from a Navidrome server that runs the Musik trash service; songs added to a playlist without a connection are sent later instead of being lost.
 
 # ![Logo](.github/Icon-40.png) Amperfy
 
