@@ -492,6 +492,8 @@ public final class PlaylistAdditionsCoordinator {
        let serverId = try await emptyNamesake(of: creation, with: remote) {
       return serverId
     }
+    // signed out meanwhile: no playlist is left to create
+    guard !store.isEnded else { throw PlaylistRemoteError.noAnswer }
 
     let creation = PlaylistCreation(objectURI: objectURI, name: playlist.name)
     try store.setCreation(creation, for: objectURI)
@@ -503,6 +505,7 @@ public final class PlaylistAdditionsCoordinator {
       throw error
     }
     if let createdId { return createdId }
+    guard !store.isEnded else { throw PlaylistRemoteError.noAnswer }
 
     // Old servers do not return the id. The marker stays until the playlist is found.
     guard let serverId = try await emptyNamesake(of: creation, with: remote) else {

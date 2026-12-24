@@ -52,6 +52,14 @@ enum PlaylistRemoteError: Error, Equatable {
   case answeredError(code: Int, message: String) // any other Subsonic error
   case noAnswer // no connection, time-out, or an answer that is not Subsonic's
 
+  /// the server's message, empty if there is none
+  var message: String {
+    switch self {
+    case let .answeredError(_, message), let .refused(_, message): message
+    case .noAnswer: ""
+    }
+  }
+
   static func from(_ answer: SubsonicAnswer) -> PlaylistRemoteError? {
     switch answer {
     case .ok:

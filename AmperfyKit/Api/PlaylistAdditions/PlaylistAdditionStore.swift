@@ -64,13 +64,19 @@ public final class PlaylistAdditionStore {
 
   private static let folderName = "PendingPlaylistAdditions"
 
-  private struct Content: Codable {
+  /// Every store in use. After a full sync the one of the dropped manager lives on until its
+  /// last request is answered.
+  private static let liveStores = NSHashTable<PlaylistAdditionStore>.weakObjects()
+
+  private struct Content: Codable, Equatable {
     var additions = [PlaylistAddition]()
     var creations = [PlaylistCreation]()
   }
 
   private let fileURL: URL
   private var content: Content
+  /// Its file was deleted: the store is empty and stays so.
+  private(set) var isEnded = false
 
   public static func fileURL(for accountInfo: AccountInfo) -> URL {
     let ident = accountInfo.ident
@@ -80,13 +86,24 @@ public final class PlaylistAdditionStore {
       .appendingPathComponent("\(name).json", isDirectory: false)
   }
 
+  /// For good: the stores in use for this account end with it, so that a request still on its way
+  /// can't bring the file back.
   public static func deleteFile(for accountInfo: AccountInfo) {
-    try? FileManager.default.removeItem(at: fileURL(for: accountInfo))
+    deleteFile(at: fileURL(for: accountInfo))
+  }
+
+  static func deleteFile(at fileURL: URL) {
+    for store in liveStores.allObjects where store.fileURL == fileURL {
+      store.isEnded = true
+      store.content = Content()
+    }
+    try? FileManager.default.removeItem(at: fileURL)
   }
 
   init(fileURL: URL) {
     self.fileURL = fileURL
     self.content = Self.load(from: fileURL)
+    Self.liveStores.add(self)
   }
 
   /// oldest first
@@ -211,10 +228,13 @@ public final class PlaylistAdditionStore {
   }
 
   /// The only way the content changes: entries with nothing left are dropped and the file is written.
+  /// Nothing is written if nothing changed or if the store has ended.
   private func change(_ body: (inout Content) -> ()) throws {
+    guard !isEnded else { return }
     var changed = content
     body(&changed)
     changed.additions.removeAll { $0.songIds.isEmpty && $0.sentSongIds == nil }
+    guard changed != content else { return }
     try FileManager.default.createDirectory(
       at: fileURL.deletingLastPathComponent(),
       withIntermediateDirectories: true

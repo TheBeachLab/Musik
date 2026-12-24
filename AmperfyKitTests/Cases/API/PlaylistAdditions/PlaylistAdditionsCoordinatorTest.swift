@@ -45,6 +45,7 @@ final class PlaylistAdditionsCoordinatorTest: XCTestCase {
   private var storage: PersistentStorage!
   private var savedSettings = [String: Data]()
   private var directory: URL!
+  private var fileURL: URL!
   private var store: PlaylistAdditionStore!
   private var network: MOCK_SwitchableNetworkMonitor!
   private var remote: MOCK_PlaylistAdditionRemote!
@@ -78,7 +79,8 @@ final class PlaylistAdditionsCoordinatorTest: XCTestCase {
 
     directory = FileManager.default.temporaryDirectory
       .appendingPathComponent(UUID().uuidString, isDirectory: true)
-    store = PlaylistAdditionStore(fileURL: directory.appendingPathComponent("additions.json"))
+    fileURL = directory.appendingPathComponent("additions.json")
+    store = PlaylistAdditionStore(fileURL: fileURL)
     network = MOCK_SwitchableNetworkMonitor()
     remote = MOCK_PlaylistAdditionRemote()
     remote.songIds["p1"] = ["3"]
@@ -384,6 +386,48 @@ final class PlaylistAdditionsCoordinatorTest: XCTestCase {
     XCTAssertEqual(localIds(playlist), ["3", "5", "10T"])
     XCTAssertEqual(store.additions.map(\.songIds), [["acc2Song"], ["10T"]])
     XCTAssertEqual(remote.addCalls.count, 2)
+  }
+
+  /// What a sign-out does: it does not wait for the request.
+  func testDeletingTheRecordWhileARequestIsUnderWay() async throws {
+    let other = try makePlaylist(id: "p2", name: "Second")
+    await startWithoutNetwork()
+    _ = try await coordinator.add(songs: [songA], to: playlist)
+    _ = try await coordinator.add(songs: [songC], to: other)
+    network.isConnectedToNetwork = true
+    let gate = remote.hold { $0.isAdd }
+    post(.networkStatusChanged)
+    await gate.waitUntilReached()
+
+    coordinator.stop()
+    PlaylistAdditionStore.deleteFile(at: fileURL)
+    gate.open()
+    await coordinator.idle()
+
+    XCTAssertFalse(FileManager.default.fileExists(atPath: fileURL.path))
+    XCTAssertEqual(store.additions, [])
+    XCTAssertEqual(remote.calls, [.add(playlistId: "p1", songIds: ["5"])])
+  }
+
+  func testDeletingTheRecordWhileANamesakeIsLookedForCreatesNothing() async throws {
+    let new = try makePlaylist(id: "", name: "New")
+    await startWithoutNetwork()
+    _ = try await coordinator.add(songs: [songA], to: new)
+    let objectURI = reference(new).objectURI
+    try store.setCreation(PlaylistCreation(objectURI: objectURI, name: "New"), for: objectURI)
+    network.isConnectedToNetwork = true
+    let gate = remote.hold { $0 == .playlists }
+    post(.networkStatusChanged)
+    await gate.waitUntilReached()
+
+    coordinator.stop()
+    PlaylistAdditionStore.deleteFile(at: fileURL)
+    gate.open()
+    await coordinator.idle()
+
+    XCTAssertFalse(FileManager.default.fileExists(atPath: fileURL.path))
+    XCTAssertEqual(store.creations, [])
+    XCTAssertEqual(remote.calls, [.playlists])
   }
 
   func testNoAnswerEndsTheRun() async throws {

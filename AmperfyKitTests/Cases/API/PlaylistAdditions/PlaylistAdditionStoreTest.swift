@@ -254,6 +254,42 @@ final class PlaylistAdditionStoreTest: XCTestCase {
     XCTAssertEqual(content, Data("not json".utf8))
   }
 
+  func testDeletingTheFileEndsItsStores() throws {
+    let creation = PlaylistCreation(objectURI: first.objectURI, name: "Road")
+    let id = try XCTUnwrap(store.add(songIds: ["a"], to: first).first?.id)
+    try store.setCreation(creation, for: first.objectURI)
+    // left over from before a full sync: the new manager has a store of its own
+    let newer = reload()
+    let other = PlaylistAdditionStore(fileURL: directory.appendingPathComponent("other.json"))
+    try other.add(songIds: ["x"], to: first)
+
+    PlaylistAdditionStore.deleteFile(at: fileURL)
+
+    for ended in [store!, newer] {
+      XCTAssertEqual(ended.additions, [])
+      XCTAssertEqual(ended.creations, [])
+      try ended.markSent(id)
+      try ended.remove(id)
+      try ended.add(songIds: ["b"], to: second)
+      try ended.setCreation(creation, for: first.objectURI)
+      XCTAssertEqual(ended.additions, [])
+      XCTAssertEqual(ended.creations, [])
+    }
+    XCTAssertFalse(FileManager.default.fileExists(atPath: fileURL.path))
+    XCTAssertEqual(other.additions.map(\.songIds), [["x"]])
+
+    // the same account can sign in again
+    try reload().add(songIds: ["c"], to: first)
+    XCTAssertEqual(reload().additions.map(\.songIds), [["c"]])
+  }
+
+  func testNoFileIsWrittenIfNothingChanges() throws {
+    try store.strikeEverywhere(songId: "a")
+    try store.discard(playlist: first)
+
+    XCTAssertFalse(FileManager.default.fileExists(atPath: fileURL.path))
+  }
+
   func testFilesOfTwoAccountsDoNotMix() throws {
     // hashes no real account has, so nothing of the test bed app is touched
     let ana = AccountInfo(serverHash: UUID().uuidString, userHash: "ana", apiType: .subsonic)

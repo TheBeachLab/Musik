@@ -28,16 +28,39 @@ class LibrarySyncerProxy {
   let backendApi: BackendApi
   let account: Account
   let storage: PersistentStorage
+  let playlistAdditions: PlaylistAdditionsCoordinator?
 
   var activeSyncer: LibrarySyncer { backendApi.createLibrarySyncer(
     account: account,
     storage: storage
   ) }
 
-  init(backendApi: BackendApi, account: Account, storage: PersistentStorage) {
+  init(
+    backendApi: BackendApi,
+    account: Account,
+    storage: PersistentStorage,
+    playlistAdditions: PlaylistAdditionsCoordinator? = nil
+  ) {
     self.backendApi = backendApi
     self.account = account
     self.storage = storage
+    self.playlistAdditions = playlistAdditions
+  }
+
+  private func download(
+    _ playlist: Playlist,
+    using body: @MainActor () async throws -> ()
+  ) async throws {
+    guard let playlistAdditions else { return try await body() }
+    try await playlistAdditions.download(playlist, using: body)
+  }
+
+  private func upload(
+    _ playlist: Playlist,
+    using body: @MainActor () async throws -> ()
+  ) async throws {
+    guard let playlistAdditions else { return try await body() }
+    try await playlistAdditions.upload(playlist, using: body)
   }
 }
 
@@ -119,31 +142,42 @@ extension LibrarySyncerProxy: LibrarySyncer {
 
   @MainActor
   func syncDown(playlist: Playlist) async throws {
-    try await activeSyncer.syncDown(playlist: playlist)
+    try await download(playlist) {
+      try await activeSyncer.syncDown(playlist: playlist)
+    }
   }
 
   @MainActor
   func syncUpload(playlistToUpdateName playlist: Playlist) async throws {
-    try await activeSyncer.syncUpload(playlistToUpdateName: playlist)
+    try await upload(playlist) {
+      try await activeSyncer.syncUpload(playlistToUpdateName: playlist)
+    }
   }
 
   @MainActor
   func syncUpload(playlistToAddSongs playlist: Playlist, songs: [Song]) async throws {
-    try await activeSyncer.syncUpload(playlistToAddSongs: playlist, songs: songs)
+    try await upload(playlist) {
+      try await activeSyncer.syncUpload(playlistToAddSongs: playlist, songs: songs)
+    }
   }
 
   @MainActor
   func syncUpload(playlistToDeleteSong playlist: Playlist, index: Int) async throws {
-    try await activeSyncer.syncUpload(playlistToDeleteSong: playlist, index: index)
+    try await upload(playlist) {
+      try await activeSyncer.syncUpload(playlistToDeleteSong: playlist, index: index)
+    }
   }
 
   @MainActor
   func syncUpload(playlistToUpdateOrder playlist: Playlist) async throws {
-    try await activeSyncer.syncUpload(playlistToUpdateOrder: playlist)
+    try await upload(playlist) {
+      try await activeSyncer.syncUpload(playlistToUpdateOrder: playlist)
+    }
   }
 
   @MainActor
   func syncUpload(playlistIdToDelete id: String) async throws {
+    playlistAdditions?.playlistWasDeleted(serverId: id)
     try await activeSyncer.syncUpload(playlistIdToDelete: id)
   }
 

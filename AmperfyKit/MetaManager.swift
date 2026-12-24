@@ -74,7 +74,37 @@ public class MetaManager {
   }()
 
   public lazy var librarySyncer: LibrarySyncer = {
-    LibrarySyncerProxy(backendApi: backendApi, account: account, storage: storage)
+    LibrarySyncerProxy(
+      backendApi: backendApi,
+      account: account,
+      storage: storage,
+      playlistAdditions: playlistAdditions
+    )
+  }()
+
+  public lazy var playlistAdditions: PlaylistAdditionsCoordinator = {
+    // not through `librarySyncer`: that one waits for the coordinator's turn
+    PlaylistAdditionsCoordinator(
+      account: account,
+      storage: storage,
+      store: PlaylistAdditionStore(fileURL: PlaylistAdditionStore.fileURL(for: account.info)),
+      networkMonitor: networkMonitor,
+      notificationHandler: notificationHandler,
+      remote: { [backendApi, account, storage] in
+        backendApi.createLibrarySyncer(account: account, storage: storage)
+          as? PlaylistAdditionRemote
+      },
+      uploadDirectly: { [backendApi, account, storage] playlist, songs in
+        try await backendApi.createLibrarySyncer(account: account, storage: storage)
+          .syncUpload(playlistToAddSongs: playlist, songs: songs)
+      },
+      onGivenUp: { [eventLogger] name, count, error in
+        eventLogger.info(
+          topic: "Playlist",
+          message: "The server did not take \(count) songs for \"\(name)\": \(error.message)"
+        )
+      }
+    )
   }()
 
   public lazy var duplicateEntitiesResolver: DuplicateEntitiesResolver = {
@@ -295,6 +325,7 @@ public class MetaManager {
     guard !isStarted else {
       startDuplicateEntitiesResolverIfNoResumePending()
       startBackgroundLibrarySyncerIfNoResumePending()
+      startPlaylistAdditionsIfNoResumePending()
       return
     }
     isStarted = true
@@ -302,6 +333,7 @@ public class MetaManager {
     playableDownloadManager.start()
     artworkDownloadManager.start()
     startBackgroundLibrarySyncerIfNoResumePending()
+    startPlaylistAdditionsIfNoResumePending()
     let scrobbler = createScrobbleSyncer(player: player)
     player.addNotifier(notifier: scrobbler)
   }
@@ -321,6 +353,7 @@ public class MetaManager {
     artworkDownloadManager.start()
     playableDownloadManager.start()
     startBackgroundLibrarySyncerIfNoResumePending()
+    startPlaylistAdditionsIfNoResumePending()
     let scrobbler = createScrobbleSyncer(player: player)
     player.addNotifier(notifier: scrobbler)
     scrobbler.start()
@@ -340,6 +373,14 @@ public class MetaManager {
     backgroundLibrarySyncer.start()
   }
 
+  /// Once started it discards the additions to playlists that are not on the device, and before
+  /// the resume the playlists may be missing.
+  private func startPlaylistAdditionsIfNoResumePending() {
+    guard !storage.settings.accounts.getSetting(account.info).read.isInitialSyncResumable
+    else { return }
+    playlistAdditions.start()
+  }
+
   /// The scrobble upload ends in offline mode: going online starts it again. The background
   /// library sync observes the mode itself and goes on with a run that ended early
   @objc
@@ -353,6 +394,7 @@ public class MetaManager {
     isStarted = false
     scrobbleSyncer?.stop()
     scrobbleSyncer = nil
+    playlistAdditions.stop()
     backgroundLibrarySyncer.stop()
     artworkDownloadManager.stop()
     playableDownloadManager.stop()

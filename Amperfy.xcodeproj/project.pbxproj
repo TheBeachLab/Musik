@@ -205,6 +205,7 @@
 		3E259BB6C3BA5E7278C240AF /* DownloadTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB890C7F92FDC39784593C50 /* DownloadTest.swift */; };
 		B1C97386E666EE04B944872A /* PlaylistAdditionStoreTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F42FF81B553018138AE6151 /* PlaylistAdditionStoreTest.swift */; };
 		E1A79226C7DBBED923F0781B /* PlaylistAdditionsCoordinatorTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9E77DD884F0982D5AB3BC8E /* PlaylistAdditionsCoordinatorTest.swift */; };
+		E9505B972C420F46F84CCE12 /* LibrarySyncerProxyPlaylistTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38D73EE2529CC42FA57FE1F6 /* LibrarySyncerProxyPlaylistTest.swift */; };
 		5BD2999148073ADD0453BD20 /* SubsonicAnswerTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 39FDC9A2D5973A7341BE8942 /* SubsonicAnswerTest.swift */; };
 		50BE5D4A2850F4C900156FC6 /* SongTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 504C719023BAD112001F82C7 /* SongTest.swift */; };
 		907A960F28CAA324B82D4903 /* SongsFetchedResultsControllerTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 45B693103EB659F5851BB3CF /* SongsFetchedResultsControllerTest.swift */; };
@@ -770,6 +771,7 @@
 		AB890C7F92FDC39784593C50 /* DownloadTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DownloadTest.swift; sourceTree = "<group>"; };
 		3F42FF81B553018138AE6151 /* PlaylistAdditionStoreTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaylistAdditionStoreTest.swift; sourceTree = "<group>"; };
 		C9E77DD884F0982D5AB3BC8E /* PlaylistAdditionsCoordinatorTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaylistAdditionsCoordinatorTest.swift; sourceTree = "<group>"; };
+		38D73EE2529CC42FA57FE1F6 /* LibrarySyncerProxyPlaylistTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibrarySyncerProxyPlaylistTest.swift; sourceTree = "<group>"; };
 		39FDC9A2D5973A7341BE8942 /* SubsonicAnswerTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SubsonicAnswerTest.swift; sourceTree = "<group>"; };
 		504C719023BAD112001F82C7 /* SongTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SongTest.swift; sourceTree = "<group>"; };
 		45B693103EB659F5851BB3CF /* SongsFetchedResultsControllerTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SongsFetchedResultsControllerTest.swift; sourceTree = "<group>"; };
@@ -2301,6 +2303,7 @@
 			children = (
 				3F42FF81B553018138AE6151 /* PlaylistAdditionStoreTest.swift */,
 				C9E77DD884F0982D5AB3BC8E /* PlaylistAdditionsCoordinatorTest.swift */,
+				38D73EE2529CC42FA57FE1F6 /* LibrarySyncerProxyPlaylistTest.swift */,
 				39FDC9A2D5973A7341BE8942 /* SubsonicAnswerTest.swift */,
 			);
 			path = PlaylistAdditions;
@@ -3070,6 +3073,7 @@
 				3E259BB6C3BA5E7278C240AF /* DownloadTest.swift in Sources */,
 				B1C97386E666EE04B944872A /* PlaylistAdditionStoreTest.swift in Sources */,
 				E1A79226C7DBBED923F0781B /* PlaylistAdditionsCoordinatorTest.swift in Sources */,
+				E9505B972C420F46F84CCE12 /* LibrarySyncerProxyPlaylistTest.swift in Sources */,
 				5BD2999148073ADD0453BD20 /* SubsonicAnswerTest.swift in Sources */,
 				907A960F28CAA324B82D4903 /* SongsFetchedResultsControllerTest.swift in Sources */,
 				A8E1C0DE5E77100000000002 /* SettingsTest.swift in Sources */,

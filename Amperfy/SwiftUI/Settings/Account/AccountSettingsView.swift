@@ -115,6 +115,8 @@ struct AccountSettingsView: View {
 
     // delete cached files
     CacheFileManager.shared.deleteAccountCache(accountInfo: accountInfo)
+    // and the playlist additions that wait for the server
+    PlaylistAdditionStore.deleteFile(for: accountInfo)
     // reset login credentials -> at new start the login view is presented to auth and resync library
     appDelegate.storage.settings.accounts.logout(accountInfo)
     appDelegate.notificationHandler.post(name: .accountDeleted, object: nil, userInfo: nil)
