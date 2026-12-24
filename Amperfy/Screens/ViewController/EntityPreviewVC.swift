@@ -261,7 +261,7 @@ class EntityPreviewActionBuilder {
     isShowAlbum = !(rootView is AlbumDetailVC)
     isShowArtist = !(rootView is ArtistDetailVC)
     isAddToPlaylist = appDelegate.storage.settings.user.isOnlineMode
-    isDeleteOnServer = false
+    isDeleteOnServer = SongTrashAlert.isOffered(for: song, appDelegate: appDelegate)
     isGoToSiteUrl = false
     isShowPodcastDetails = false
     isShowSongDetails = true
@@ -739,6 +739,10 @@ class EntityPreviewActionBuilder {
 
   private func createDeleteOnServerAction() -> UIAction {
     UIAction(title: "Delete on Server", image: .cloudX) { action in
+      if let song = (self.entityContainer as? AbstractPlayable)?.asSong {
+        SongTrashAlert.present(for: song, on: self.rootView, appDelegate: self.appDelegate)
+        return
+      }
       guard let playable = self.entityContainer as? AbstractPlayable,
             let podcastEpisode = playable.asPodcastEpisode,
             let account = podcastEpisode.account

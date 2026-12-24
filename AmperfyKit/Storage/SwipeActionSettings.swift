@@ -37,6 +37,7 @@ public enum SwipeActionType: Int, CaseIterable, Sendable, Codable {
   case insertPodcastQueue = 9
   case appendPodcastQueue = 10
   case favorite = 11
+  case deleteOnServer = 100
 
   public var displayName: String {
     switch self {
@@ -64,6 +65,8 @@ public enum SwipeActionType: Int, CaseIterable, Sendable, Codable {
       return "Append Podcast Queue"
     case .favorite:
       return "Favorite"
+    case .deleteOnServer:
+      return "Delete on Server"
     }
   }
 
@@ -93,6 +96,8 @@ public enum SwipeActionType: Int, CaseIterable, Sendable, Codable {
       return "Append to Podcast Queue"
     case .favorite:
       return "Mark as Favorite"
+    case .deleteOnServer:
+      return "Delete on Server"
     }
   }
 
@@ -123,6 +128,8 @@ public enum SwipeActionType: Int, CaseIterable, Sendable, Codable {
       return UIImage.podcastQueueAppend.withTintColor(.white)
     case .favorite:
       return UIImage.heartFill.withTintColor(.white)
+    case .deleteOnServer:
+      return UIImage.cloudX.withTintColor(.white)
     }
   }
 }
@@ -185,6 +192,7 @@ public struct SwipeActionSettings: Sendable, Codable {
       leading: [
         .appendContextQueue,
         .insertContextQueue,
+        .addToPlaylist,
 
       ], trailing: [
         .appendUserQueue,
@@ -192,6 +200,7 @@ public struct SwipeActionSettings: Sendable, Codable {
         .appendPodcastQueue,
         .insertPodcastQueue,
         .download,
+        .deleteOnServer,
       ]
     )
   }

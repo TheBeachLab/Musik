@@ -252,11 +252,13 @@ class BasicTableViewController: KeyCommandTableViewController {
         containable: containable,
         isOfflineMode: appDelegate.storage.settings.user.isOfflineMode
       ) { continue }
+      if actionType == .deleteOnServer,
+         !SongTrashAlert.isOffered(for: containable, appDelegate: appDelegate) { continue }
       let buttonColor = Self.swipeButtonColors.element(at: createdActionsIndex) ?? Self
         .swipeButtonColors.last!
       actions.append(createSwipeAction(
         for: actionType,
-        buttonColor: buttonColor,
+        buttonColor: actionType == .deleteOnServer ? .systemRed : buttonColor,
         indexPath: indexPath,
         preCbContainable: containable,
         actionCallback: swipeCB
@@ -448,6 +450,11 @@ class BasicTableViewController: KeyCommandTableViewController {
             if let cell = self.tableView.cellForRow(at: indexPath) as? PlayableTableCell {
               cell.refresh()
             }
+          }
+        case .deleteOnServer:
+          // the song the button was made for: the row can hold another one by now
+          if let song = (preCbContainable as? AbstractPlayable)?.asSong {
+            SongTrashAlert.present(for: song, on: self, appDelegate: self.appDelegate)
           }
         }
       }
