@@ -1080,6 +1080,14 @@ final class PlaylistAdditionsCoordinatorTest: XCTestCase {
 
   // MARK: No remote
 
+  func testOnlyAnAccountWithARemoteCanKeepAdditions() {
+    XCTAssertTrue(coordinator.canKeepAdditions)
+
+    hasRemote = false
+
+    XCTAssertFalse(coordinator.canKeepAdditions)
+  }
+
   func testNoRemoteMeansTodaysBehaviour() async throws {
     hasRemote = false
 

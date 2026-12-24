@@ -260,7 +260,7 @@ class EntityPreviewActionBuilder {
     isPodcastQueue = false
     isShowAlbum = !(rootView is AlbumDetailVC)
     isShowArtist = !(rootView is ArtistDetailVC)
-    isAddToPlaylist = true
+    isAddToPlaylist = appDelegate.canAddToPlaylist(of: song.account)
     isDeleteOnServer = false
     isGoToSiteUrl = false
     isShowPodcastDetails = false
@@ -341,7 +341,7 @@ class EntityPreviewActionBuilder {
     isPodcastQueue = false
     isShowAlbum = false
     isShowArtist = false
-    isAddToPlaylist = true
+    isAddToPlaylist = appDelegate.canAddToPlaylist(of: entityContainer.account)
     isDeleteOnServer = false
     isGoToSiteUrl = false
     isShowPodcastDetails = false
@@ -377,7 +377,8 @@ class EntityPreviewActionBuilder {
     isPodcastQueue = false
     isShowAlbum = false
     isShowArtist = false
-    isAddToPlaylist = !entityContainer.playables.isEmpty
+    isAddToPlaylist = appDelegate.canAddToPlaylist(of: entityContainer.account) && !entityContainer
+      .playables.isEmpty
     isDeleteOnServer = false
     isGoToSiteUrl = false
     isShowPodcastDetails = false
@@ -621,10 +622,12 @@ class EntityPreviewActionBuilder {
 
   private func createAddToPlaylistAction() -> UIAction {
     UIAction(title: "Add to Playlist", image: .playlistPlus) { action in
-      guard !self.entityPlayables.isEmpty,
+      // every chosen song, also in offline mode, where `entityPlayables` has the cached ones only
+      let songs = self.entityContainer.playables.filterSongs().filter { $0.isAvailableToUser() }
+      guard !songs.isEmpty,
             let account = self.entityContainer.account else { return }
       let selectPlaylistVC = AppStoryboard.Main
-        .segueToPlaylistSelector(account: account, itemsToAdd: self.entityPlayables.filterSongs())
+        .segueToPlaylistSelector(account: account, itemsToAdd: songs)
       let selectPlaylistNav = UINavigationController(rootViewController: selectPlaylistVC)
       self.rootView.present(selectPlaylistNav, animated: true)
     }

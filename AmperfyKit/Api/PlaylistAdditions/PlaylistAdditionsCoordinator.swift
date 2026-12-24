@@ -131,6 +131,10 @@ public final class PlaylistAdditionsCoordinator {
     self.now = now
   }
 
+  /// Whether additions to this account's playlists can wait until the server is reachable.
+  /// Without it they are sent at once or not at all.
+  public var canKeepAdditions: Bool { remote() != nil }
+
   // MARK: Start and stop
 
   public func start() {
