@@ -2,7 +2,7 @@
 > changed by TheBeachLab from 24 December 2026 on and distributed under the same licence, GPL 3
 > (see `LICENSE`). Branch `master` is Amperfy unchanged; Musik is the branch `musik`.
 >
-> What differs: its own name, identifier and icon; no CarPlay yet; a song can be removed from a Navidrome server that runs the Musik trash service; songs added to a playlist without a connection are sent later instead of being lost.
+> What differs: its own name, identifier and icon; no CarPlay yet; a song can be removed from a Navidrome server that runs the Musik trash service; songs added to a playlist without a connection are kept and sent later, for Subsonic and Navidrome accounts. Where the server takes form POST (OpenSubsonic `formPost`, as Navidrome does), a playlist change is protected from being sent twice by a dropped connection.
 
 # ![Logo](.github/Icon-40.png) Amperfy
 

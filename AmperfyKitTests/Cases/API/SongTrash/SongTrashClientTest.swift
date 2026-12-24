@@ -113,6 +113,12 @@ final class SongTrashClientTest: XCTestCase {
     XCTAssertNil(makeRequest(credentials: credentials(serverUrl: "http://music.example/music")))
   }
 
+  func testAddressWithAQueryOrAFragmentMakesNoRequest() {
+    for address in ["https://music.example/music#x", "https://music.example/music?x=1"] {
+      XCTAssertNil(makeRequest(credentials: credentials(serverUrl: address)), address)
+    }
+  }
+
   func testLoopbackHttpIsAcceptedInADebugBuild() {
     for address in [
       "http://127.0.0.1:8533/music",

@@ -45,4 +45,22 @@ final class MusikIdentityTest: XCTestCase {
     XCTAssertFalse(names.isEmpty)
     XCTAssertTrue(names.allSatisfy { $0.lowercased() == "musik" })
   }
+
+  func testSiriPhrasesNameMusik() throws {
+    let url = try XCTUnwrap(
+      Bundle.main.url(forResource: "AppIntentVocabulary", withExtension: "plist")
+    )
+    let vocabulary = try PropertyListSerialization.propertyList(
+      from: Data(contentsOf: url), format: nil
+    )
+    let text = String(describing: vocabulary)
+    XCTAssertTrue(text.contains("in Musik"))
+    XCTAssertFalse(text.contains("Amperfy"))
+  }
+
+  func testLocalNetworkReasonNamesMusik() throws {
+    let reason = try XCTUnwrap(info("NSLocalNetworkUsageDescription") as? String)
+    XCTAssertTrue(reason.contains("Musik"))
+    XCTAssertFalse(reason.contains("Amperfy"))
+  }
 }
