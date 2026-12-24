@@ -1,0 +1,231 @@
+//
+//  PlaylistAdditionStoreTest.swift
+//  AmperfyKitTests
+//
+//  Created on 24.12.26.
+//  Copyright (c) 2026 Maximilian Bauer. All rights reserved.
+//
+//  This program is free software: you can redistribute it and/or modify
+//  it under the terms of the GNU General Public License as published by
+//  the Free Software Foundation, either version 3 of the License, or
+//  (at your option) any later version.
+//
+//  This program is distributed in the hope that it will be useful,
+//  but WITHOUT ANY WARRANTY; without even the implied warranty of
+//  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+//  GNU General Public License for more details.
+//
+//  You should have received a copy of the GNU General Public License
+//  along with this program.  If not, see <http://www.gnu.org/licenses/>.
+//
+
+@testable import AmperfyKit
+import XCTest
+
+@MainActor
+final class PlaylistAdditionStoreTest: XCTestCase {
+  private var directory: URL!
+  private var fileURL: URL!
+  private var store: PlaylistAdditionStore!
+
+  private let first = PlaylistReference(
+    objectURI: URL(string: "x-coredata://store/Playlist/p1")!,
+    serverId: "p1"
+  )
+  private let second = PlaylistReference(
+    objectURI: URL(string: "x-coredata://store/Playlist/p2")!,
+    serverId: "p2"
+  )
+
+  override func setUp() async throws {
+    directory = FileManager.default.temporaryDirectory
+      .appendingPathComponent(UUID().uuidString, isDirectory: true)
+    fileURL = directory.appendingPathComponent("additions.json")
+    store = PlaylistAdditionStore(fileURL: fileURL)
+  }
+
+  override func tearDown() async throws {
+    try? FileManager.default.removeItem(at: directory)
+  }
+
+  private func reload() -> PlaylistAdditionStore {
+    PlaylistAdditionStore(fileURL: fileURL)
+  }
+
+  func testSurvivesAReload() throws {
+    try store.add(songIds: ["a", "b"], to: first)
+
+    let additions = reload().additions
+    XCTAssertEqual(additions.count, 1)
+    XCTAssertEqual(additions.first?.playlist, first)
+    XCTAssertEqual(additions.first?.songIds, ["a", "b"])
+    XCTAssertNil(additions.first?.sentSongIds)
+    XCTAssertEqual(additions.first?.answeredErrors, 0)
+  }
+
+  func testEntriesOfAPlaylistComeOldestFirst() throws {
+    try store.add(songIds: ["a"], to: first)
+    try store.add(songIds: ["b"], to: second)
+    try store.add(songIds: ["c"], to: first)
+
+    XCTAssertEqual(store.additions(for: first).map(\.songIds), [["a"], ["c"]])
+    XCTAssertEqual(reload().additions(for: first).map(\.songIds), [["a"], ["c"]])
+  }
+
+  func testALongAdditionIsCut() throws {
+    let ids = (0 ..< 250).map { "s\($0)" }
+
+    let added = try store.add(songIds: ids, to: first)
+
+    XCTAssertEqual(added.map(\.songIds.count), [100, 100, 50])
+    XCTAssertEqual(added.flatMap(\.songIds), ids)
+    XCTAssertEqual(reload().additions, added)
+  }
+
+  func testStrikeLastTakesTheLastMatch() throws {
+    try store.add(songIds: ["a", "b", "a"], to: first)
+    try store.add(songIds: ["c", "a"], to: first)
+
+    XCTAssertTrue(try store.strikeLast(songId: "a", in: first))
+    XCTAssertEqual(store.additions.map(\.songIds), [["a", "b", "a"], ["c"]])
+
+    XCTAssertTrue(try store.strikeLast(songId: "a", in: first))
+    XCTAssertEqual(store.additions.map(\.songIds), [["a", "b"], ["c"]])
+
+    XCTAssertFalse(try store.strikeLast(songId: "x", in: first))
+    XCTAssertFalse(try store.strikeLast(songId: "c", in: second))
+    XCTAssertEqual(reload().additions.map(\.songIds), [["a", "b"], ["c"]])
+  }
+
+  func testAnEmptiedEntryGoes() throws {
+    try store.add(songIds: ["a"], to: first)
+    XCTAssertTrue(try store.strikeLast(songId: "a", in: first))
+    XCTAssertEqual(store.additions, [])
+
+    let id = try XCTUnwrap(store.add(songIds: ["a"], to: first).first?.id)
+    try store.markSent(id)
+    XCTAssertTrue(try store.strikeLast(songId: "a", in: first))
+
+    let additions = reload().additions
+    XCTAssertEqual(additions.map(\.songIds), [[]])
+    XCTAssertEqual(additions.map(\.sentSongIds), [["a"]])
+
+    // nothing is left to send or to look for once the doubt is gone
+    try store.clearSent(id)
+    XCTAssertEqual(reload().additions, [])
+  }
+
+  func testStrikeEverywhere() throws {
+    try store.add(songIds: ["a", "b", "a"], to: first)
+    try store.add(songIds: ["a"], to: first)
+    try store.add(songIds: ["c", "a"], to: second)
+
+    try store.strikeEverywhere(songId: "a")
+
+    XCTAssertEqual(store.additions.map(\.songIds), [["b"], ["c"]])
+    XCTAssertEqual(reload().additions.map(\.songIds), [["b"], ["c"]])
+  }
+
+  func testSentAndCleared() throws {
+    let id = try XCTUnwrap(store.add(songIds: ["a", "b"], to: first).first?.id)
+
+    try store.markSent(id)
+    XCTAssertEqual(store.additions.first?.sentSongIds, ["a", "b"])
+    XCTAssertEqual(reload().additions.first?.sentSongIds, ["a", "b"])
+
+    try store.clearSent(id)
+    XCTAssertNil(store.additions.first?.sentSongIds)
+    XCTAssertNil(reload().additions.first?.sentSongIds)
+    XCTAssertEqual(reload().additions.first?.songIds, ["a", "b"])
+
+    try store.remove(id)
+    XCTAssertEqual(reload().additions, [])
+  }
+
+  func testAnsweredErrorsAreCounted() throws {
+    let id = try XCTUnwrap(store.add(songIds: ["a"], to: first).first?.id)
+
+    XCTAssertEqual(try store.countAnsweredError(id), 1)
+    XCTAssertEqual(try store.countAnsweredError(id), 2)
+    XCTAssertEqual(try reload().countAnsweredError(id), 3)
+    XCTAssertEqual(reload().additions.first?.answeredErrors, 3)
+  }
+
+  func testServerIdReachesEveryEntryOfThePlaylist() throws {
+    let uri = URL(string: "x-coredata://store/Playlist/p9")!
+    let otherURI = URL(string: "x-coredata://store/Playlist/p10")!
+    let local = PlaylistReference(objectURI: uri, serverId: "")
+    try store.add(songIds: ["a"], to: local)
+    try store.add(songIds: ["b"], to: local)
+    try store.add(songIds: ["c"], to: PlaylistReference(objectURI: otherURI, serverId: ""))
+
+    try store.setServerId("p9", for: uri)
+
+    XCTAssertEqual(store.additions.map(\.playlist.serverId), ["p9", "p9", ""])
+    let byServerId = PlaylistReference(objectURI: otherURI, serverId: "p9")
+    XCTAssertEqual(reload().additions(for: byServerId).map(\.songIds), [["a"], ["b"], ["c"]])
+    let onlyByServerId = PlaylistReference(
+      objectURI: URL(string: "x-coredata://store/Playlist/p11")!,
+      serverId: "p9"
+    )
+    XCTAssertEqual(reload().additions(for: onlyByServerId).map(\.songIds), [["a"], ["b"]])
+
+    try store.setObjectURI(otherURI, forServerId: "p9")
+    XCTAssertEqual(reload().additions.map(\.playlist.objectURI), [otherURI, otherURI, otherURI])
+  }
+
+  func testDiscardAndCreationMarker() throws {
+    let creation = PlaylistCreation(objectURI: first.objectURI, name: "Road")
+    try store.add(songIds: ["a"], to: first)
+    try store.add(songIds: ["b"], to: second)
+    try store.setCreation(creation, for: first.objectURI)
+
+    XCTAssertEqual(reload().creation(for: first.objectURI), creation)
+    XCTAssertNil(reload().creation(for: second.objectURI))
+
+    try store.discard(playlist: first)
+
+    XCTAssertEqual(reload().additions.map(\.songIds), [["b"]])
+    XCTAssertNil(reload().creation(for: first.objectURI))
+
+    try store.setCreation(creation, for: first.objectURI)
+    try store.setCreation(nil, for: first.objectURI)
+    XCTAssertEqual(reload().creations, [])
+  }
+
+  func testAnUnreadableFileIsKeptAside() throws {
+    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    try Data("not json".utf8).write(to: fileURL)
+
+    let broken = reload()
+
+    XCTAssertEqual(broken.additions, [])
+    XCTAssertEqual(broken.creations, [])
+    let names = try FileManager.default.contentsOfDirectory(atPath: directory.path)
+    let kept = try XCTUnwrap(names.first { $0.hasPrefix("additions.json.unreadable-") })
+    let content = try Data(contentsOf: directory.appendingPathComponent(kept))
+    XCTAssertEqual(content, Data("not json".utf8))
+  }
+
+  func testFilesOfTwoAccountsDoNotMix() throws {
+    // hashes no real account has, so nothing of the test bed app is touched
+    let ana = AccountInfo(serverHash: UUID().uuidString, userHash: "ana", apiType: .subsonic)
+    let other = AccountInfo(serverHash: UUID().uuidString, userHash: "ana", apiType: .subsonic)
+    let anaURL = PlaylistAdditionStore.fileURL(for: ana)
+    let otherURL = PlaylistAdditionStore.fileURL(for: other)
+    defer {
+      PlaylistAdditionStore.deleteFile(for: ana)
+      PlaylistAdditionStore.deleteFile(for: other)
+    }
+    XCTAssertNotEqual(anaURL, otherURL)
+    XCTAssertEqual(anaURL.deletingLastPathComponent().lastPathComponent, "PendingPlaylistAdditions")
+
+    try PlaylistAdditionStore(fileURL: anaURL).add(songIds: ["a"], to: first)
+    try PlaylistAdditionStore(fileURL: otherURL).add(songIds: ["b"], to: first)
+
+    PlaylistAdditionStore.deleteFile(for: ana)
+
+    XCTAssertFalse(FileManager.default.fileExists(atPath: anaURL.path))
+    XCTAssertEqual(PlaylistAdditionStore(fileURL: otherURL).additions.map(\.songIds), [["b"]])
+  }
+}
