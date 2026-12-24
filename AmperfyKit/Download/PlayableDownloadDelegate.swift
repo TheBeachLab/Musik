@@ -137,6 +137,11 @@ final class PlayableDownloadDelegate: DownloadManagerDelegate {
         managedObject: asyncCompanion.context
           .object(with: playableInfo.objectID) as! AbstractPlayableMO
       )
+      // removed from the server while it was downloading: with a file it would be listed again
+      guard playableAsync.remoteStatus != .deleted else {
+        try? FileManager.default.removeItem(at: fileURL)
+        return
+      }
       playableAsync.contentTypeTranscoded = fileMimeType
       // transcoding info needs to available to generate a correct file extension
       guard let relFilePath = CacheFileManager.shared.createRelPath(for: playableAsync),

@@ -193,6 +193,18 @@ class SongDeviceRemoverTest: XCTestCase {
     return absFilePath
   }
 
+  /// What the library's song list shows
+  private func libraryList() throws -> [SongMO] {
+    let controller = SongsFetchedResultsController(
+      coreDataCompanion: storage.main,
+      account: account,
+      sortType: .name,
+      isGroupedInAlphabeticSections: false
+    )
+    controller.fetch()
+    return try XCTUnwrap(controller.fetchedObjects)
+  }
+
   private func createCachedEpisode() -> PodcastEpisode {
     let episode = library.createPodcastEpisode(account: account)
     episode.id = "episode"
@@ -411,6 +423,42 @@ class SongDeviceRemoverTest: XCTestCase {
     XCTAssertFalse(library.getCachedSongs(for: account).contains(removed))
   }
 
+  /// Streaming a song also downloads it, so it can be removed before its download has ended
+  func testADownloadThatEndsAfterTheRemovalKeepsNoFile() async throws {
+    let removed = try song("3")
+    removed.size = 1000
+    library.saveContext()
+    let objectID = removed.managedObject.objectID
+    XCTAssertFalse(removed.isCached)
+    XCTAssertTrue(try libraryList().contains(removed.managedObject))
+    remove(removed)
+
+    let downloadedFile = FileManager.default.temporaryDirectory
+      .appendingPathComponent(UUID().uuidString)
+    try Data(repeating: 0xFF, count: 50_000).write(to: downloadedFile)
+    let delegate = PlayableDownloadDelegate(
+      backendApi: backendApi,
+      artworkExtractor: EmbeddedArtworkExtractor(),
+      networkMonitor: MOCK_NetworkMonitor()
+    )
+    await delegate.completedDownload(
+      downloadInfo: DownloadElementInfo(objectId: objectID, type: .playable),
+      fileURL: downloadedFile,
+      fileMimeType: "audio/mpeg",
+      storage: storage.async
+    )
+
+    // the download is saved in a context of its own
+    storage.main.context.refreshAllObjects()
+    if let relFilePath = removed.relFilePath,
+       let absFilePath = CacheFileManager.shared.getAbsoluteAmperfyPath(relFilePath: relFilePath) {
+      addTeardownBlock { try? FileManager.default.removeItem(at: absFilePath) }
+    }
+    XCTAssertNil(removed.relFilePath)
+    XCTAssertFalse(FileManager.default.fileExists(atPath: downloadedFile.path))
+    XCTAssertFalse(try libraryList().contains(removed.managedObject))
+  }
+
   func testInTwoPlaylistsAndTwiceInOne() throws {
     func ids(_ playlistId: String, of account: Account) throws -> [String] {
       try XCTUnwrap(library.getPlaylist(for: account, id: playlistId)).playables.map { $0.id }
@@ -435,16 +483,6 @@ class SongDeviceRemoverTest: XCTestCase {
   }
 
   func testMarkedDeletedAndDetached() throws {
-    func libraryList() throws -> [SongMO] {
-      let controller = SongsFetchedResultsController(
-        coreDataCompanion: storage.main,
-        account: account,
-        sortType: .name,
-        isGroupedInAlphabeticSections: false
-      )
-      controller.fetch()
-      return try XCTUnwrap(controller.fetchedObjects)
-    }
     let removed = try song("36")
     removed.size = 1000
     library.saveContext()
