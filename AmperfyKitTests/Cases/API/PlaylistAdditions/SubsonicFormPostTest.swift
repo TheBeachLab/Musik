@@ -28,13 +28,17 @@ import XCTest
 private final class StubServer: URLProtocol {
   enum Answer {
     case page(status: Int, body: String)
+    /// ok at the new address, every other address redirects there
+    case redirect(status: Int, to: String)
     case connectionLost
   }
 
   struct Request: Equatable {
     let action: String
+    let address: String
     let method: String
     let query: String?
+    let contentType: String?
     let body: String
   }
 
@@ -50,17 +54,38 @@ private final class StubServer: URLProtocol {
     let action = url.deletingPathExtension().lastPathComponent
     Self.requests.wrappedValue.append(Request(
       action: action,
+      address: url.absoluteString.components(separatedBy: "?")[0],
       method: request.httpMethod ?? "",
       query: url.query,
+      contentType: request.value(forHTTPHeaderField: "Content-Type"),
       body: String(decoding: Self.body(of: request), as: UTF8.self)
     ))
-    guard case let .page(status, body) = Self.answers.wrappedValue[action] else {
+    switch Self.answers.wrappedValue[action] {
+    case let .page(status, body):
+      deliver(status, body)
+    case let .redirect(_, target) where url.absoluteString.hasPrefix(target):
+      deliver(200, "<subsonic-response status=\"ok\" version=\"1.16.1\"/>")
+    case let .redirect(status, target):
+      // The request that iOS proposes: after a 307 or 308 the same one, else a GET without a body.
+      var proposed = URLRequest(url: URL(string: target)!)
+      if [307, 308].contains(status) {
+        proposed = request
+        proposed.url = URL(string: target)
+      }
+      client?.urlProtocol(self, wasRedirectedTo: proposed, redirectResponse: response(status))
+      // Counts only if the redirect is not followed.
+      deliver(status, "<html><body>Moved</body></html>")
+    case .connectionLost, nil:
       client?.urlProtocol(self, didFailWithError: URLError(.networkConnectionLost))
-      return
     }
-    let response = HTTPURLResponse(
-      url: url, statusCode: status, httpVersion: nil, headerFields: nil
-    )!
+  }
+
+  private func response(_ status: Int) -> HTTPURLResponse {
+    HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: nil)!
+  }
+
+  private func deliver(_ status: Int, _ body: String) {
+    let response = response(status)
     client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
     client?.urlProtocol(self, didLoad: Data(body.utf8))
     client?.urlProtocolDidFinishLoading(self)
@@ -104,12 +129,7 @@ final class SubsonicFormPostTest: XCTestCase {
       settings: storage.settings,
       sessionConfiguration: configuration
     )
-    api.provideCredentials(credentials: LoginCredentials(
-      serverUrl: "https://music.example/music",
-      username: "ana",
-      password: "secret",
-      backendApi: .subsonic
-    ))
+    signIn(at: "https://music.example/music")
     syncer = SubsonicLibrarySyncer(
       subsonicServerApi: api,
       account: library.getAccount(info: TestAccountInfo.create2()),
@@ -124,6 +144,15 @@ final class SubsonicFormPostTest: XCTestCase {
       "updatePlaylist": ok(),
       "createPlaylist": ok("<playlist id=\"p9\" name=\"New\" songCount=\"0\"/>"),
     ]
+  }
+
+  private func signIn(at address: String) {
+    api.provideCredentials(credentials: LoginCredentials(
+      serverUrl: address,
+      username: "ana",
+      password: "secret",
+      backendApi: .subsonic
+    ))
   }
 
   private func answer(_ status: String, _ content: String) -> StubServer.Answer {
@@ -249,7 +278,6 @@ final class SubsonicFormPostTest: XCTestCase {
       ("other extensions", extensions("transcodeOffset")),
       ("no extensions", ok()),
       ("error", answer("failed", "<error code=\"0\" message=\"unknown method\"/>")),
-      ("404", .page(status: 404, body: "not found")),
     ]
     for (name, answer) in answers {
       try await setUp()
@@ -287,6 +315,7 @@ final class SubsonicFormPostTest: XCTestCase {
     let pages: [StubServer.Answer] = [
       .page(status: 502, body: "<html><body><h1>502 Bad Gateway</h1></body></html>"),
       .page(status: 200, body: "hello"),
+      .page(status: 404, body: "404 page not found"),
     ]
     for page in pages {
       try await setUp()
@@ -326,6 +355,67 @@ final class SubsonicFormPostTest: XCTestCase {
     try await update()
     XCTAssertEqual(requests("updatePlaylist").map(\.method), ["POST"])
   }
+
+  // MARK: Redirects
+
+  private func redirectUpdates(
+    _ status: Int,
+    from address: String,
+    to target: String
+  ) async throws {
+    try await setUp()
+    signIn(at: address)
+    serverAnswers(question, extensions("formPost"))
+    serverAnswers("updatePlaylist", .redirect(status: status, to: target))
+  }
+
+  func testARedirectOnTheSameHostKeepsTheWholePost() async throws {
+    let redirects = [
+      (301, "https://music.example/music", "https://music.example/new/rest/updatePlaylist.view"),
+      (302, "https://music.example/music", "https://music.example/new/rest/updatePlaylist.view"),
+      (301, "http://music.example/music", "https://Music.example/music/rest/updatePlaylist.view"),
+      (302, "http://music.example/music", "https://music.example/music/rest/updatePlaylist.view"),
+      (307, "http://music.example/music", "https://music.example/music/rest/updatePlaylist.view"),
+      (308, "http://music.example/music", "https://music.example/music/rest/updatePlaylist.view"),
+    ]
+    for (status, address, target) in redirects {
+      try await redirectUpdates(status, from: address, to: target)
+
+      try await syncer.addRemoteSongs(playlistId: "p1", name: "First", songIds: ["a", "b", "a"])
+
+      let sent = requests("updatePlaylist")
+      XCTAssertEqual(sent.map(\.method), ["POST", "POST"], "\(status) \(address)")
+      XCTAssertEqual(sent.last?.address, target)
+      XCTAssertEqual(sent.last?.body, sent.first?.body)
+      XCTAssertEqual(sent.last?.contentType, "application/x-www-form-urlencoded")
+      XCTAssertEqual(
+        sent.last?.body.hasSuffix("songIdToAdd=a&songIdToAdd=b&songIdToAdd=a"), true
+      )
+    }
+  }
+
+  func testOtherRedirectsAreNoAnswer() async throws {
+    let redirects = [
+      (301, "https://music.example/music", "https://other.example/rest/updatePlaylist.view"),
+      (302, "http://music.example/music", "http://other.example/rest/updatePlaylist.view"),
+      (301, "https://music.example/music", "http://music.example/music/rest/updatePlaylist.view"),
+      (302, "https://music.example/music", "http://music.example/music/rest/updatePlaylist.view"),
+      (303, "https://music.example/music", "https://music.example/new/rest/updatePlaylist.view"),
+    ]
+    for (status, address, target) in redirects {
+      try await redirectUpdates(status, from: address, to: target)
+
+      await assertNoAnswer {
+        try await syncer.addRemoteSongs(playlistId: "p1", name: "First", songIds: ["a"])
+      }
+      await assertNoAnswer { try await update() }
+
+      XCTAssertEqual(requests("updatePlaylist").count, 2, "\(status) \(target)")
+      XCTAssertFalse(requests("updatePlaylist").map(\.address).contains(target), target)
+    }
+  }
+
+  // MARK: Everything else
 
   func testOtherCallsStayAsTheyAre() async throws {
     serverAnswers(question, extensions("formPost"))
