@@ -48,6 +48,28 @@ enum SubsonicFormPost {
     return request
   }
 
+  /// What to send when `response` redirects `formPost` and iOS proposes `proposal`; nil to stop.
+  /// After a 301, 302 or 303 the proposal is a GET without the parameters. The login goes along,
+  /// so the parameters follow a 301 or 302 only on the same host and not from https to http.
+  static func redirected(
+    _ formPost: URLRequest,
+    by response: HTTPURLResponse,
+    proposal: URLRequest
+  )
+    -> URLRequest? {
+    guard redirectsThatDropTheForm.contains(response.statusCode) else { return proposal }
+    guard response.statusCode != 303,
+          let old = response.url, let new = proposal.url,
+          let host = new.host?.lowercased(), host == old.host?.lowercased(),
+          new.scheme?.lowercased() == "https" || old.scheme?.lowercased() == "http"
+    else { return nil }
+    var request = formPost
+    request.url = new
+    return request
+  }
+
+  static let redirectsThatDropTheForm: Set<Int> = [301, 302, 303]
+
   private static func encoded(_ text: String) -> String {
     let unreserved = CharacterSet(
       charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~"
@@ -58,7 +80,7 @@ enum SubsonicFormPost {
 
 // MARK: - SubsonicFormPostSupport
 
-/// Whether the server takes form POSTs. Only a real answer of the server is remembered.
+/// Whether the server takes form POSTs. Only a Subsonic answer of the server is remembered.
 final class SubsonicFormPostSupport: Sendable {
   private let answer = Atomic<Bool?>(wrappedValue: nil)
 
@@ -86,12 +108,12 @@ final class SubsonicFormPostSupport: Sendable {
       case .error:
         isSupported = false // the server does not know the question
       case .notSubsonic:
-        // A page of something in between, or of a server with an odd answer: this one call goes out
-        // as a GET, the next one asks again.
-        return false
+        return false // see below
       }
     } catch let error as ResponseError where error.asSubsonicError == .requestedDataNotFound {
-      isSupported = false // HTTP 404, the server does not know the question either
+      // HTTP 404. As with any page that is no Subsonic answer, it can come from something in
+      // between: this one call goes out as a GET, the next one asks again.
+      return false
     } catch {
       throw PlaylistRemoteError.noAnswer
     }

@@ -978,7 +978,6 @@ final class SubsonicServerApi: URLCleanser, Sendable {
   /// if the server takes that, and not at all if nothing comes back when the server is asked.
   private func requestPlaylistChange(urlCreation: (_: SubsonicVersion) throws -> URL) async throws
     -> APIDataResponse {
-    // Before the question: a 404 to the ping in here is no answer about the extensions.
     let version = try await determineApiVersionToUse()
     let isFormPost = try await formPostSupport.isSupported(performanceMonitor: performanceMonitor) {
       try await self.requestOpenSubsonicExtensions().data
@@ -986,14 +985,26 @@ final class SubsonicServerApi: URLCleanser, Sendable {
     let url = try urlCreation(version)
     guard isFormPost else { return try await request(url: url, headers: buildHTTPHeaders()) }
     let formPost = try SubsonicFormPost.request(for: url, headers: httpHeaders)
-    return try await send(session.request(formPost), url: url)
+    let redirector = Redirector(behavior: .modify { _, proposal, response in
+      SubsonicFormPost.redirected(formPost, by: response, proposal: proposal)
+    })
+    return try await send(
+      session.request(formPost).redirect(using: redirector),
+      url: url,
+      isFormPost: true
+    )
   }
 
   private func request(url: URL, headers: HTTPHeaders? = nil) async throws -> APIDataResponse {
     try await send(session.request(url, method: .get, headers: headers), url: url)
   }
 
-  private func send(_ dataRequest: DataRequest, url: URL) async throws -> APIDataResponse {
+  private func send(
+    _ dataRequest: DataRequest,
+    url: URL,
+    isFormPost: Bool = false
+  ) async throws
+    -> APIDataResponse {
     try await withUnsafeThrowingContinuation { continuation in
       var afRequest = dataRequest
       if let credential = ClientCertificateManager.shared
@@ -1001,6 +1012,12 @@ final class SubsonicServerApi: URLCleanser, Sendable {
         afRequest = afRequest.authenticate(with: credential)
       }
       afRequest.validate().responseData { response in
+        if isFormPost, let statusCode = response.response?.statusCode,
+           SubsonicFormPost.redirectsThatDropTheForm.contains(statusCode) {
+          // the redirect was not followed, whatever its page says
+          continuation.resume(throwing: PlaylistRemoteError.noAnswer)
+          return
+        }
         if response.response?.statusCode == 404 {
           let cleanedURL = self.cleanse(url: url)
           os_log("API 404: Not Found: %s", log: self.log, type: .info, cleanedURL.description)
