@@ -2,8 +2,8 @@
 //  SubsonicLibrarySyncer+PlaylistAdditions.swift
 //  AmperfyKit
 //
-//  Created on 24.12.26.
-//  Copyright (c) 2026 Maximilian Bauer. All rights reserved.
+//  Created by TheBeachLab on 24.12.26.
+//  Copyright (c) 2026 TheBeachLab. All rights reserved.
 //
 //  This program is free software: you can redistribute it and/or modify
 //  it under the terms of the GNU General Public License as published by
@@ -25,26 +25,26 @@ import Foundation
 
 extension SubsonicLibrarySyncer: PlaylistAdditionRemote {
   func remoteSongIds(playlistId: String) async throws -> [String] {
-    let data = try await okAnswer {
+    let data = try await Self.okAnswer {
       try await subsonicServerApi.requestPlaylistSongs(id: playlistId)
     }
     return SubsonicPlaylistAnswer.songIds(in: data)
   }
 
   func remotePlaylists() async throws -> [RemotePlaylistInfo] {
-    let data = try await okAnswer { try await subsonicServerApi.requestPlaylists() }
+    let data = try await Self.okAnswer { try await subsonicServerApi.requestPlaylists() }
     return SubsonicPlaylistAnswer.playlists(in: data)
   }
 
   func createRemotePlaylist(name: String) async throws -> String? {
-    let data = try await okAnswer {
+    let data = try await Self.okAnswer {
       try await subsonicServerApi.requestPlaylistCreate(name: name)
     }
     return SubsonicPlaylistAnswer.createdPlaylistId(in: data)
   }
 
   func addRemoteSongs(playlistId: String, name: String, songIds: [String]) async throws {
-    _ = try await okAnswer {
+    _ = try await Self.okAnswer {
       try await subsonicServerApi.requestPlaylistUpdate(
         id: playlistId,
         name: name,
@@ -55,7 +55,7 @@ extension SubsonicLibrarySyncer: PlaylistAdditionRemote {
   }
 
   func removeRemoteSongs(playlistId: String, name: String, indices: [Int]) async throws {
-    _ = try await okAnswer {
+    _ = try await Self.okAnswer {
       try await subsonicServerApi.requestPlaylistUpdate(
         id: playlistId,
         name: name,
@@ -67,7 +67,7 @@ extension SubsonicLibrarySyncer: PlaylistAdditionRemote {
 
   /// Sends a request and returns the data of its answer if the server says ok.
   /// Everything else is thrown as a `PlaylistRemoteError`.
-  private func okAnswer(to request: () async throws -> APIDataResponse) async throws -> Data {
+  static func okAnswer(to request: () async throws -> APIDataResponse) async throws -> Data {
     let data: Data
     do {
       data = try await request().data

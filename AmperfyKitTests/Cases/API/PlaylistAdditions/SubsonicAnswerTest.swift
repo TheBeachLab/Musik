@@ -2,8 +2,8 @@
 //  SubsonicAnswerTest.swift
 //  AmperfyKitTests
 //
-//  Created on 24.12.26.
-//  Copyright (c) 2026 Maximilian Bauer. All rights reserved.
+//  Created by TheBeachLab on 24.12.26.
+//  Copyright (c) 2026 TheBeachLab. All rights reserved.
 //
 //  This program is free software: you can redistribute it and/or modify
 //  it under the terms of the GNU General Public License as published by
@@ -162,5 +162,72 @@ final class SubsonicAnswerTest: XCTestCase {
       "p9"
     )
     XCTAssertNil(SubsonicPlaylistAnswer.createdPlaylistId(in: okAnswer("")))
+  }
+
+  // MARK: The answer to a request of the waiting additions
+
+  private let page = Data("<html><body><h1>502 Bad Gateway</h1></body></html>".utf8)
+
+  @MainActor
+  private func outcome(returned data: Data) async -> Result<Data, PlaylistRemoteError> {
+    await outcome { APIDataResponse(data: data, url: nil) }
+  }
+
+  @MainActor
+  private func outcome(thrown error: Error) async -> Result<Data, PlaylistRemoteError> {
+    await outcome { throw error }
+  }
+
+  @MainActor
+  private func outcome(of request: () async throws -> APIDataResponse) async
+    -> Result<Data, PlaylistRemoteError> {
+    do {
+      return try await .success(SubsonicLibrarySyncer.okAnswer(to: request))
+    } catch let error as PlaylistRemoteError {
+      return .failure(error)
+    } catch {
+      XCTFail("another error: \(error)")
+      return .failure(.noAnswer)
+    }
+  }
+
+  /// as the request layer throws an HTTP 404
+  private func notFound(data: Data?) -> ResponseError {
+    ResponseError(type: .api, statusCode: 70, message: "404: Not Found", data: data)
+  }
+
+  @MainActor
+  func testReturnedAnswers() async {
+    let ok = okAnswer("<playlist id=\"p1\"/>")
+    let cases: [(Data, Result<Data, PlaylistRemoteError>)] = [
+      (ok, .success(ok)),
+      (failedAnswer(code: 70, message: "gone"), .failure(.refused(code: 70, message: "gone"))),
+      (failedAnswer(code: 50, message: "no"), .failure(.refused(code: 50, message: "no"))),
+      (failedAnswer(code: 40, message: "who"), .failure(.answeredError(code: 40, message: "who"))),
+      (failedAnswer(code: 0, message: "busy"), .failure(.answeredError(code: 0, message: "busy"))),
+      (page, .failure(.noAnswer)),
+    ]
+    for (data, expected) in cases {
+      let outcome = await outcome(returned: data)
+      XCTAssertEqual(outcome, expected)
+    }
+  }
+
+  @MainActor
+  func testThrownErrors() async {
+    let cases: [(Error, PlaylistRemoteError)] = [
+      (
+        notFound(data: failedAnswer(code: 70, message: "gone")),
+        .refused(code: 70, message: "gone")
+      ),
+      (notFound(data: page), .noAnswer),
+      (notFound(data: nil), .noAnswer),
+      (notFound(data: okAnswer("")), .noAnswer),
+      (URLError(.networkConnectionLost), .noAnswer),
+    ]
+    for (error, expected) in cases {
+      let outcome = await outcome(thrown: error)
+      XCTAssertEqual(outcome, .failure(expected))
+    }
   }
 }

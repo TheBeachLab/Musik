@@ -207,7 +207,7 @@ class PlaylistSelectorVC: SingleSnapshotFetchedResultsTableViewController<Playli
       if isAnyWaiting {
         self.appDelegate.eventLogger.info(
           topic: "Playlist",
-          message: "The server could not be reached. The songs are in the playlist on this device and are sent when the connection is back."
+          message: "The songs are in the playlist on this device and will be sent to the server later."
         )
       }
     }
