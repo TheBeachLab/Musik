@@ -3,7 +3,7 @@
 > (see `LICENSE`). Branch `master` is Amperfy unchanged; Musik is the branch `musik`. Inside the code the
 > project, its modules and files keep the name Amperfy, so that new releases of it can be brought in.
 >
-> What differs: its own name, identifier, logo and icons; no CarPlay yet; a song can be removed from a Navidrome server that runs the Musik trash service; songs added to a playlist without a connection are kept and sent later, for Subsonic and Navidrome accounts. Where the server takes form POST (OpenSubsonic `formPost`, as Navidrome does), a playlist change is protected from being sent twice by a dropped connection.
+> What differs: its own name, identifier, logo and icons; no CarPlay yet; a song can be removed from a Navidrome server that runs the Musik trash service; songs added to a playlist without a connection are kept and sent later, for Subsonic and Navidrome accounts. Where the server takes form POST (OpenSubsonic `formPost`, as Navidrome does), a playlist change is protected from being sent twice by a dropped connection. Home also has the sections Recently Played Songs (played on this device) and Newest Songs; an account can have a picture, which stays on the device.
 
 # <img src=".github/Icon-40.png" width="40" alt="" /> Musik
 

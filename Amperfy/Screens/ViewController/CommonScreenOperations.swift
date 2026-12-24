@@ -126,10 +126,11 @@ extension UIViewController {
         subtitle: appDelegate.storage.settings.accounts.getSetting(accountInfo).read
           .loginCredentials?
           .displayServerUrl ?? "",
-        image: .userCircle(withConfiguration: UIImage.SymbolConfiguration(
-          pointSize: 30,
-          weight: .regular
-        )),
+        image: AccountPictureStore.shared.roundImage(for: accountInfo, diameter: 30)
+          ?? .userCircle(withConfiguration: UIImage.SymbolConfiguration(
+            pointSize: 30,
+            weight: .regular
+          )),
         attributes: isActiveAccount ? [UIMenuElement.Attributes.disabled] : [],
         state: isActiveAccount ? .on : .off,
         handler: { _ in
@@ -182,14 +183,15 @@ extension UIViewController {
     userButton: inout UIButton?,
     userBarButtonItem: inout UIBarButtonItem?
   ) {
-    let image = UIImage.userCircle(withConfiguration: UIImage.SymbolConfiguration(
-      pointSize: 24,
-      weight: .regular
-    )).withTintColor(
-      appDelegate.storage.settings.accounts.getSetting(currentAccount.info).read
-        .themePreference.asColor,
-      renderingMode: .alwaysTemplate
-    )
+    let image = AccountPictureStore.shared.roundImage(for: currentAccount.info, diameter: 30)
+      ?? UIImage.userCircle(withConfiguration: UIImage.SymbolConfiguration(
+        pointSize: 24,
+        weight: .regular
+      )).withTintColor(
+        appDelegate.storage.settings.accounts.getSetting(currentAccount.info).read
+          .themePreference.asColor,
+        renderingMode: .alwaysTemplate
+      )
 
     let button = UIButton(type: .system)
     button.setImage(image, for: .normal)

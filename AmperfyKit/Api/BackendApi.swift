@@ -162,6 +162,9 @@ public protocol LibrarySyncer: Sendable {
   ) async
   @MainActor
   func syncAllSongs(isCancelled: @escaping @Sendable () -> Bool) async throws -> Bool
+  /// Songs added to or removed from albums whose songs were already synced
+  @MainActor
+  func syncSongsOfChangedAlbums() async throws
   @MainActor
   func sync(song: Song) async throws
   @MainActor
@@ -228,6 +231,13 @@ public protocol LibrarySyncer: Sendable {
   func setFavorite(artist: Artist, isFavorite: Bool) async throws
   @MainActor
   func parseLyrics(relFilePath: URL) async throws -> LyricsList
+}
+
+extension LibrarySyncer {
+  @MainActor
+  public func syncSongsOfChangedAlbums() async throws {
+    // only for servers whose syncer supports it
+  }
 }
 
 // MARK: - AbstractBackgroundLibrarySyncer

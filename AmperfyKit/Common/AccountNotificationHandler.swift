@@ -88,8 +88,20 @@ public class AccountNotificationHandler {
     }
   }
 
-  public func registerCallbackForActiveAccountChange(callback: @escaping AccountChangedCallback) {
+  /// `includingPicture`: also called when the picture of an account changes
+  public func registerCallbackForActiveAccountChange(
+    includingPicture: Bool = false,
+    callback: @escaping AccountChangedCallback
+  ) {
     activeAccountChangedCB = callback
+    if includingPicture {
+      notificationHandler.register(
+        self,
+        selector: #selector(reactToActiveAccountChanged),
+        name: .accountPictureChanged,
+        object: nil
+      )
+    }
     notificationHandler.register(
       self,
       selector: #selector(reactToActiveAccountChanged),

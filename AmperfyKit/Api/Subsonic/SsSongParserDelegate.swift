@@ -134,7 +134,13 @@ class SsSongParserDelegate: SsPlayableParserDelegate {
       if let createdTag = attributeDict["created"] {
         let dateFormatter = ISO8601DateFormatter()
         dateFormatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        songBuffer?.addedDate = dateFormatter.date(from: createdTag)
+        var addedDate = dateFormatter.date(from: createdTag)
+        if addedDate == nil {
+          // servers leave the fraction out if it is zero
+          dateFormatter.formatOptions = [.withInternetDateTime]
+          addedDate = dateFormatter.date(from: createdTag)
+        }
+        songBuffer?.addedDate = addedDate
       }
     }
 

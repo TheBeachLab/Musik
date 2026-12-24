@@ -63,6 +63,8 @@ struct HomeItem: Hashable, @unchecked Sendable {
 @MainActor
 class HomeManager: NSObject {
   public static let sectionMaxItemCount = 20
+  /// Home asks for all albums at most this often
+  private static let changedAlbumsSyncInterval: TimeInterval = 5 * 60
 
   public var orderedVisibleSections: [HomeSection]
   public var data: [HomeSection: [HomeItem]] = [:]
@@ -79,6 +81,9 @@ class HomeManager: NSObject {
 
   private var albumsRecentlyPlayedFetchController: AlbumFetchedResultsController?
   private var albumsNewestFetchController: AlbumFetchedResultsController?
+  private var songsRecentlyPlayedFetchController: SongsByDateFetchedResultsController?
+  private var songsNewestFetchController: SongsByDateFetchedResultsController?
+  private var changedAlbumsSyncDate: Date?
   private var playlistsLastTimePlayedFetchController: PlaylistFetchedResultsController?
   private var podcastEpisodesFetchedController: PodcastEpisodesReleaseDateFetchedResultsController?
   private var podcastsFetchedController: PodcastFetchedResultsController?
@@ -136,6 +141,17 @@ class HomeManager: NSObject {
       albumsNewestFetchController?.delegate = nil
       albumsNewestFetchController = nil
     }
+
+    songsRecentlyPlayedFetchController?.delegate = nil
+    songsRecentlyPlayedFetchController = createSongsFetchController(
+      for: .recentlyPlayedSongs,
+      date: .lastPlayed
+    )
+    updateSongsRecentlyPlayed()
+
+    songsNewestFetchController?.delegate = nil
+    songsNewestFetchController = createSongsFetchController(for: .newestSongs, date: .added)
+    updateSongsNewest()
 
     if orderedVisibleSections.contains(where: { $0 == .randomAlbums }) {
       Task { @MainActor in
@@ -217,9 +233,40 @@ class HomeManager: NSObject {
     }
   }
 
+  private func createSongsFetchController(
+    for section: HomeSection,
+    date: SongsByDateFetchedResultsController.SongDate
+  )
+    -> SongsByDateFetchedResultsController? {
+    guard orderedVisibleSections.contains(section) else { return nil }
+    let controller = SongsByDateFetchedResultsController(
+      coreDataCompanion: storage.main, account: account,
+      date: date,
+      onlyCached: isOfflineMode,
+      fetchLimit: Self.sectionMaxItemCount
+    )
+    controller.delegate = self
+    controller.fetch()
+    return controller
+  }
+
+  /// The newest albums bring their songs. Songs added to an older album only show in its song count.
+  private func syncSongsOfChangedAlbums() async {
+    if let changedAlbumsSyncDate,
+       abs(changedAlbumsSyncDate.timeIntervalSinceNow) < Self.changedAlbumsSyncInterval { return }
+    changedAlbumsSyncDate = Date()
+    do {
+      try await getMeta(account.info).librarySyncer.syncSongsOfChangedAlbums()
+    } catch {
+      changedAlbumsSyncDate = nil
+      eventLogger.report(topic: "Newest Songs Sync", error: error)
+    }
+  }
+
   func updateFromRemote() {
     guard storage.settings.user.isOnlineMode else { return }
-    if orderedVisibleSections.contains(where: { $0 == .newestAlbums }) {
+    let isNewestSongsVisible = orderedVisibleSections.contains(.newestSongs)
+    if isNewestSongsVisible || orderedVisibleSections.contains(.newestAlbums) {
       Task { @MainActor in
         do {
           try await AutoDownloadLibrarySyncer(
@@ -232,7 +279,9 @@ class HomeManager: NSObject {
           .syncNewestLibraryElements(offset: 0, count: Self.sectionMaxItemCount)
         } catch {
           self.eventLogger.report(topic: "Newest Albums Sync", error: error)
+          return
         }
+        if isNewestSongsVisible { await self.syncSongsOfChangedAlbums() }
       }
     }
     if orderedVisibleSections.contains(where: { $0 == .recentlyPlayedAlbums }) {
@@ -300,6 +349,25 @@ class HomeManager: NSObject {
         }
       applySnapshotCB?()
     }
+  }
+
+  private func updateSongs(
+    in section: HomeSection,
+    from controller: SongsByDateFetchedResultsController?
+  ) {
+    guard let songs = controller?.fetchedObjects else { return }
+    data[section] = songs.prefix(Self.sectionMaxItemCount).map {
+      HomeItem(section: section, playableContainable: Song(managedObject: $0))
+    }
+    applySnapshotCB?()
+  }
+
+  func updateSongsRecentlyPlayed() {
+    updateSongs(in: .recentlyPlayedSongs, from: songsRecentlyPlayedFetchController)
+  }
+
+  func updateSongsNewest() {
+    updateSongs(in: .newestSongs, from: songsNewestFetchController)
   }
 
   func updateRandomAlbums(isOfflineMode: Bool) async {
@@ -402,6 +470,10 @@ extension HomeManager: @preconcurrency NSFetchedResultsControllerDelegate {
         updateAlbumsRecentlyPlayed()
       } else if controller == albumsNewestFetchController?.fetchResultsController {
         updateAlbumsNewest()
+      } else if controller == songsRecentlyPlayedFetchController?.fetchResultsController {
+        updateSongsRecentlyPlayed()
+      } else if controller == songsNewestFetchController?.fetchResultsController {
+        updateSongsNewest()
       } else if controller == playlistsLastTimePlayedFetchController?.fetchResultsController {
         updatePlaylistsLastTimePlayed()
       } else if controller == podcastEpisodesFetchedController?.fetchResultsController {

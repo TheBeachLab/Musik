@@ -28,6 +28,8 @@ extension Notification.Name {
     .Name(rawValue: "de.amperfy.account.added")
   public static let accountDeleted = Notification
     .Name(rawValue: "de.amperfy.account.deleted")
+  public static let accountPictureChanged = Notification
+    .Name(rawValue: "org.beachlab.musik.account.picture.changed")
   public static let downloadFinishedSuccess = Notification
     .Name(rawValue: "de.amperfy.download.finished.success")
   public static let playerPlay = Notification.Name(rawValue: "de.amperfy.player.play")

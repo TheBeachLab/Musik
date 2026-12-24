@@ -1488,6 +1488,54 @@ class SubsonicLibrarySyncer: CommonLibrarySyncer, LibrarySyncer {
     return true
   }
 
+  @MainActor
+  func syncSongsOfChangedAlbums() async throws {
+    guard isSyncAllowed else { return }
+    var targets = [AlbumSyncTarget]()
+    var offset = 0
+    var albumCount = 0
+    repeat {
+      let response = try await subsonicServerApi.requestAlbums(
+        offset: offset,
+        count: Self.maxItemCountToPollAtOnce
+      )
+      let page = try await storage.async.performAndGet { asyncCompanion in
+        let accountAsync = asyncCompanion.library.getAccount(managedObjectId: self.accountObjectId)
+        let idParserDelegate = SsIDsParserDelegate(performanceMonitor: self.performanceMonitor)
+        try self.parse(
+          response: response,
+          delegate: idParserDelegate,
+          isThrowingErrorsAllowed: false
+        )
+        let prefetch = asyncCompanion.library.getElements(
+          account: accountAsync,
+          prefetchIDs: idParserDelegate.prefetchIDs
+        )
+        let parserDelegate = SsAlbumParserDelegate(
+          performanceMonitor: self.performanceMonitor, prefetch: prefetch, account: accountAsync,
+          library: asyncCompanion.library
+        )
+        try self.parse(response: response, delegate: parserDelegate)
+        // albums never synced are left to the background sync
+        let changedAlbums = parserDelegate.parsedAlbums.filter {
+          $0.isSongsMetaDataSynced && $0.remoteSongCount != $0.managedObject.songs?.count
+        }
+        changedAlbums.forEach { $0.isSongsMetaDataSynced = false }
+        return (
+          albumCount: parserDelegate.parsedAlbums.count,
+          targets: changedAlbums.map {
+            AlbumSyncTarget(objectID: $0.managedObject.objectID, id: $0.id)
+          }
+        )
+      }
+      targets += page.targets
+      albumCount = page.albumCount
+      offset += albumCount
+    } while albumCount >= Self.maxItemCountToPollAtOnce
+    os_log("Sync songs of %i changed albums", log: log, type: .info, targets.count)
+    await syncSongsInBackground(targets: targets) { false }
+  }
+
   /// Returns the number of albums newly marked as synced.
   @MainActor
   private func markAlbumSongsSynced(albumIDs: Set<String>) async throws -> Int {

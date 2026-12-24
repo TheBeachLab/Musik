@@ -344,16 +344,33 @@ public struct AccountSetting: Sendable, Codable {
   // ordered visible Home Sections
   private var _homeSections: [HomeSection] = HomeSection.defaultValue
   public var homeSections: [HomeSection] {
-    get { _homeSections }
-    set { _homeSections = newValue }
+    get { addingSongSections(to: _homeSections) }
+    set {
+      _homeSections = newValue
+      _hasSongSections = true
+    }
+  }
+
+  // Song Sections were added in Musik: settings stored before show them in front until the user
+  // arranges the sections (optional: these settings must still decode)
+  private var _hasSongSections: Bool?
+  private func addingSongSections(to sections: [HomeSection]) -> [HomeSection] {
+    guard _hasSongSections != true else { return sections }
+    return HomeSection.songSections + sections.filter { !HomeSection.songSections.contains($0) }
   }
 
   // all Home Sections (visible and hidden) in the order arranged by the user
   // optional: settings stored before this property existed must still decode
   private var _homeSectionOrder: [HomeSection]?
   public var homeSectionOrder: [HomeSection] {
-    get { (_homeSectionOrder ?? _homeSections).completingOrder(with: HomeSection.allCases) }
-    set { _homeSectionOrder = newValue }
+    get {
+      addingSongSections(to: _homeSectionOrder ?? _homeSections)
+        .completingOrder(with: HomeSection.allCases)
+    }
+    set {
+      _homeSectionOrder = newValue
+      _hasSongSections = true
+    }
   }
 
   private var _initialSyncCompletedAlbumBatches: Set<Int>? = nil

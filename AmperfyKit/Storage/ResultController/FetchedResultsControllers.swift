@@ -787,6 +787,51 @@ public class SongsFetchedResultsController: CachedFetchedResultsController<SongM
   }
 }
 
+// MARK: - SongsByDateFetchedResultsController
+
+/// The songs with the latest dates. Unlike `SongsFetchedResultsController` it follows changes.
+public class SongsByDateFetchedResultsController: BasicFetchedResultsController<SongMO> {
+  public enum SongDate {
+    /// Played on this device
+    case lastPlayed
+    /// Added to the server's library
+    case added
+
+    var keyPath: String {
+      switch self {
+      case .lastPlayed: #keyPath(SongMO.lastPlayedDate)
+      case .added: #keyPath(SongMO.addedDate)
+      }
+    }
+  }
+
+  public init(
+    coreDataCompanion: CoreDataCompanion,
+    account: Account,
+    date: SongDate,
+    onlyCached: Bool,
+    fetchLimit: Int
+  ) {
+    let fetchRequest = SongMO.alphabeticSortedFetchRequest
+    fetchRequest.sortDescriptors = [NSSortDescriptor(key: date.keyPath, ascending: false)]
+      + (fetchRequest.sortDescriptors ?? [])
+    fetchRequest.predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [
+      coreDataCompanion.library.getFetchPredicate(forAccount: account),
+      SongMO.excludeServerDeleteUncachedSongsFetchPredicate,
+      coreDataCompanion.library.getFetchPredicate(onlyCachedSongs: onlyCached),
+      NSPredicate(format: "%K != nil", date.keyPath),
+    ])
+    fetchRequest.relationshipKeyPathsForPrefetching = SongMO.relationshipKeyPathsForPrefetching
+    fetchRequest.returnsObjectsAsFaults = false
+    fetchRequest.fetchLimit = fetchLimit
+    super.init(
+      coreDataCompanion: coreDataCompanion,
+      fetchRequest: fetchRequest,
+      isGroupedInAlphabeticSections: false
+    )
+  }
+}
+
 // MARK: - RadiosFetchedResultsController
 
 public class RadiosFetchedResultsController: CachedFetchedResultsController<RadioMO> {

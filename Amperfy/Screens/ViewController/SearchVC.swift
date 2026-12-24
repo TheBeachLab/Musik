@@ -215,7 +215,9 @@ class SearchVC: BasicTableViewController {
       storage: appDelegate.storage,
       notificationHandler: appDelegate.notificationHandler
     )
-    accountNotificationHandler?.registerCallbackForActiveAccountChange { [weak self] accountInfo in
+    accountNotificationHandler?.registerCallbackForActiveAccountChange(
+      includingPicture: true
+    ) { [weak self] accountInfo in
       guard let self else { return }
       setupUserNavButton(
         currentAccount: account,

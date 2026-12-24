@@ -108,8 +108,8 @@ extension CarPlaySceneDelegate {
             await sharedHome.updateRandomGenres()
           case .randomSongs:
             await sharedHome.updateRandomSongs(isOfflineMode: isOfflineMode)
-          case .lastTimePlayedPlaylists, .newestAlbums, .newestPodcastEpisodes, .podcasts, .radios,
-               .recentlyPlayedAlbums:
+          case .lastTimePlayedPlaylists, .newestAlbums, .newestPodcastEpisodes, .newestSongs,
+               .podcasts, .radios, .recentlyPlayedAlbums, .recentlyPlayedSongs:
             // do nothing
             break
           }

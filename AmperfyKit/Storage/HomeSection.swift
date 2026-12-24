@@ -33,8 +33,12 @@ public enum HomeSection: Int, Sendable, CaseIterable, Codable {
   case randomArtists
   case randomGenres
   case randomSongs
+  case recentlyPlayedSongs
+  case newestSongs
 
-  static let defaultValue: [HomeSection] = [
+  static let songSections: [HomeSection] = [.recentlyPlayedSongs, .newestSongs]
+
+  static let defaultValue: [HomeSection] = songSections + [
     .randomAlbums,
     .recentlyPlayedAlbums,
     .lastTimePlayedPlaylists,
@@ -53,6 +57,8 @@ public enum HomeSection: Int, Sendable, CaseIterable, Codable {
     case .randomArtists: return "Random Artists"
     case .randomGenres: return "Random Genres"
     case .randomSongs: return "Random Songs"
+    case .recentlyPlayedSongs: return "Recently Played Songs"
+    case .newestSongs: return "Newest Songs"
     }
   }
 
@@ -72,6 +78,8 @@ public enum HomeSection: Int, Sendable, CaseIterable, Codable {
     case .randomArtists: return true
     case .randomGenres: return true
     case .randomSongs: return true
+    case .recentlyPlayedSongs: return false
+    case .newestSongs: return false
     }
   }
 }

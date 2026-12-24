@@ -117,6 +117,7 @@ struct AccountSettingsView: View {
     CacheFileManager.shared.deleteAccountCache(accountInfo: accountInfo)
     // and the playlist additions that wait for the server
     PlaylistAdditionStore.deleteFile(for: accountInfo)
+    AccountPictureStore.shared.delete(for: accountInfo)
     // reset login credentials -> at new start the login view is presented to auth and resync library
     appDelegate.storage.settings.accounts.logout(accountInfo)
     appDelegate.notificationHandler.post(name: .accountDeleted, object: nil, userInfo: nil)
@@ -160,6 +161,8 @@ struct AccountSettingsView: View {
     ZStack {
       SettingsList {
         if let activeAccountInfo = settings.activeAccountInfo {
+          AccountPictureSettingsView(accountInfo: activeAccountInfo)
+
           SettingsSection {
             SettingsRow(title: "URL", orientation: .vertical, splitPercentage: splitPercentage) {
               SecondaryText(
