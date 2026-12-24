@@ -94,7 +94,7 @@ extension AppDelegate {
     )
 
     builder.insertChild(UIMenu(options: .displayInline, children: [
-      UIAction(title: "Report an issue on GitHub") { _ in
+      UIAction(title: "Musik on GitHub") { _ in
         if let url = URL(string: "https://github.com/TheBeachLab/Musik") {
           UIApplication.shared.open(url)
         }

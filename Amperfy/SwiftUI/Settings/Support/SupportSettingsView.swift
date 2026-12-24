@@ -36,7 +36,7 @@ struct SupportSettingsView: View {
       SettingsList {
         SettingsSection {
           SettingsButtonRow(
-            title: "Report an issue on GitHub",
+            title: "Musik on GitHub",
             splitPercentage: splitPercentage
           ) {
             if let url = URL(string: "https://github.com/TheBeachLab/Musik") {
