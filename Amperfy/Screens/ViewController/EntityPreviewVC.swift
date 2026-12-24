@@ -260,7 +260,7 @@ class EntityPreviewActionBuilder {
     isPodcastQueue = false
     isShowAlbum = !(rootView is AlbumDetailVC)
     isShowArtist = !(rootView is ArtistDetailVC)
-    isAddToPlaylist = appDelegate.storage.settings.user.isOnlineMode
+    isAddToPlaylist = true
     isDeleteOnServer = false
     isGoToSiteUrl = false
     isShowPodcastDetails = false
@@ -341,7 +341,7 @@ class EntityPreviewActionBuilder {
     isPodcastQueue = false
     isShowAlbum = false
     isShowArtist = false
-    isAddToPlaylist = appDelegate.storage.settings.user.isOnlineMode
+    isAddToPlaylist = true
     isDeleteOnServer = false
     isGoToSiteUrl = false
     isShowPodcastDetails = false
@@ -377,8 +377,7 @@ class EntityPreviewActionBuilder {
     isPodcastQueue = false
     isShowAlbum = false
     isShowArtist = false
-    isAddToPlaylist = appDelegate.storage.settings.user.isOnlineMode && !entityContainer.playables
-      .isEmpty
+    isAddToPlaylist = !entityContainer.playables.isEmpty
     isDeleteOnServer = false
     isGoToSiteUrl = false
     isShowPodcastDetails = false

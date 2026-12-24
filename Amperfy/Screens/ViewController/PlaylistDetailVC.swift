@@ -67,8 +67,14 @@ class PlaylistDetailDiffableDataSource: BasicUITableViewDiffableDataSource {
   ) {
     guard editingStyle == .delete else { return }
     exectueAfterAnimation {
+      // a song that still waits to be added is not on the server: nothing to remove there
+      var wasWaiting = false
+      if let playlist = self.playlist, let account = playlist.account {
+        wasWaiting = self.appDelegate.getMeta(account.info).playlistAdditions
+          .songWillBeRemoved(at: indexPath.row, from: playlist)
+      }
       self.playlist?.remove(at: indexPath.row)
-      guard self.appDelegate.storage.settings.user.isOnlineMode,
+      guard !wasWaiting, self.appDelegate.storage.settings.user.isOnlineMode,
             let account = self.playlist.account else { return }
       Task { @MainActor in do {
         try await self.appDelegate.getMeta(account.info).librarySyncer.syncUpload(

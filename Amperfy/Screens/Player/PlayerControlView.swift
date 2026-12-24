@@ -367,8 +367,7 @@ class PlayerControlView: UIView {
 
     switch player.playerMode {
     case .music:
-      if player.currentlyPlaying != nil || player.prevQueueCount > 0 || player.nextQueueCount > 0,
-         appDelegate.storage.settings.user.isOnlineMode {
+      if player.currentlyPlaying != nil || player.prevQueueCount > 0 || player.nextQueueCount > 0 {
         let addContextToPlaylist = UIAction(
           title: "Add Context Queue to Playlist",
           image: .playlistPlus,

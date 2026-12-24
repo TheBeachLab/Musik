@@ -88,7 +88,7 @@ struct SwipeDisplaySettings {
       }
     }
     if isOfflineMode,
-       actionType == .addToPlaylist || actionType == .download || actionType == .favorite {
+       actionType == .download || actionType == .favorite {
       return false
     }
     if !containable.isFavoritable, actionType == .favorite {

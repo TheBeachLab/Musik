@@ -193,17 +193,24 @@ class PlaylistSelectorVC: SingleSnapshotFetchedResultsTableViewController<Playli
     guard !selectedPlaylits.isEmpty else { return }
 
     let localCopySelectedPlaylits = selectedPlaylits
-    Task { @MainActor in do {
+    Task { @MainActor in
+      var isAnyWaiting = false
       for (playlist, songs) in localCopySelectedPlaylits {
-        try await self.appDelegate.getMeta(self.account.info).librarySyncer.syncUpload(
-          playlistToAddSongs: playlist,
-          songs: songs
-        )
-        playlist.append(playables: songs)
+        do {
+          let result = try await self.appDelegate.getMeta(self.account.info).playlistAdditions
+            .add(songs: songs, to: playlist)
+          if result == .waiting { isAnyWaiting = true }
+        } catch {
+          self.appDelegate.eventLogger.report(topic: "Playlist Add Songs", error: error)
+        }
       }
-    } catch {
-      self.appDelegate.eventLogger.report(topic: "Playlist Add Songs", error: error)
-    }}
+      if isAnyWaiting {
+        self.appDelegate.eventLogger.info(
+          topic: "Playlist",
+          message: "The server could not be reached. The songs are in the playlist on this device and are sent when the connection is back."
+        )
+      }
+    }
   }
 
   @IBAction
