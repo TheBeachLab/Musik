@@ -55,7 +55,7 @@ struct PlaylistCreation: Codable, Equatable, Sendable {
 /// Remembers the playlist additions the server has not taken yet.
 /// Every change is on disk when the call returns; if writing fails the store stays as it was.
 @MainActor
-final class PlaylistAdditionStore {
+public final class PlaylistAdditionStore {
   static let entryLimit = 100
   static let answeredErrorLimit = 5
 
