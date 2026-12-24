@@ -187,8 +187,8 @@ public class IntentManager {
         name: "SearchAndPlay",
         description: "Plays the first search result for searchTerm in searchCategory from the currently active account with the given player options",
         exampleURLs: [
-          "amperfy://x-callback-url/searchAndPlay?searchTerm=Awesome&searchCategory=playlist",
-          "amperfy://x-callback-url/searchAndPlay?searchTerm=Example&searchCategory=artist&shuffleOption=1&repeatOption=2",
+          "musik://x-callback-url/searchAndPlay?searchTerm=Awesome&searchCategory=playlist",
+          "musik://x-callback-url/searchAndPlay?searchTerm=Example&searchCategory=artist&shuffleOption=1&repeatOption=2",
         ],
         action: "searchAndPlay",
         parameters: [
@@ -298,8 +298,8 @@ public class IntentManager {
         name: "PlayID",
         description: "Plays the library element with the given ID from the currently active account with the provided player options",
         exampleURLs: [
-          "amperfy://x-callback-url/playID?id=123456&libraryElementType=playlist",
-          "amperfy://x-callback-url/playID?id=aa2349&libraryElementType=artist&shuffleOption=1&repeatOption=2",
+          "musik://x-callback-url/playID?id=123456&libraryElementType=playlist",
+          "musik://x-callback-url/playID?id=aa2349&libraryElementType=artist&shuffleOption=1&repeatOption=2",
         ],
         action: "playID",
         parameters: [
@@ -406,8 +406,8 @@ public class IntentManager {
         name: "PlayRandomSongs",
         description: "Plays \(player.maxSongsToAddOnce) random songs from the currently active account",
         exampleURLs: [
-          "amperfy://x-callback-url/playRandomSongs",
-          "amperfy://x-callback-url/playRandomSongs?onlyCached=1",
+          "musik://x-callback-url/playRandomSongs",
+          "musik://x-callback-url/playRandomSongs?onlyCached=1",
         ],
         action: "playRandomSongs",
         parameters: [
@@ -453,7 +453,7 @@ public class IntentManager {
         name: "Play",
         description: "Changes the play state of the player to play",
         exampleURLs: [
-          "amperfy://x-callback-url/play",
+          "musik://x-callback-url/play",
         ],
         action: "play",
         parameters: [
@@ -470,7 +470,7 @@ public class IntentManager {
         name: "Pause",
         description: "Changes the play state of the player to pause",
         exampleURLs: [
-          "amperfy://x-callback-url/pause",
+          "musik://x-callback-url/pause",
         ],
         action: "pause",
         parameters: [
@@ -487,7 +487,7 @@ public class IntentManager {
         name: "TogglePlayPause",
         description: "Toggles the play state of the player (play/pause)",
         exampleURLs: [
-          "amperfy://x-callback-url/togglePlayPause",
+          "musik://x-callback-url/togglePlayPause",
         ],
         action: "togglePlayPause",
         parameters: [
@@ -504,7 +504,7 @@ public class IntentManager {
         name: "PlayNext",
         description: "The next track will be played",
         exampleURLs: [
-          "amperfy://x-callback-url/playNext",
+          "musik://x-callback-url/playNext",
         ],
         action: "playNext",
         parameters: [
@@ -521,7 +521,7 @@ public class IntentManager {
         name: "PlayPreviousOrReplay",
         description: "The previous track will be played (if the tracked plays longer than \(AudioPlayer.replayInsteadPlayPreviousTimeInSec) seconds the track starts from the beginning)",
         exampleURLs: [
-          "amperfy://x-callback-url/playPreviousOrReplay",
+          "musik://x-callback-url/playPreviousOrReplay",
         ],
         action: "playPreviousOrReplay",
         parameters: [
@@ -539,7 +539,7 @@ public class IntentManager {
         name: "SetShuffle",
         description: "Sets the shuffle state of the player",
         exampleURLs: [
-          "amperfy://x-callback-url/setShuffle?shuffleOption=1",
+          "musik://x-callback-url/setShuffle?shuffleOption=1",
         ],
         action: "setShuffle",
         parameters: [
@@ -584,7 +584,7 @@ public class IntentManager {
         name: "SetRepeat",
         description: "Sets the shuffle state of the player",
         exampleURLs: [
-          "amperfy://x-callback-url/setRepeat?repeatOption=2",
+          "musik://x-callback-url/setRepeat?repeatOption=2",
         ],
         action: "setRepeat",
         parameters: [
@@ -624,7 +624,7 @@ public class IntentManager {
         name: "SetOfflineMode",
         description: "Sets the Amperfy offline mode to active/inactive",
         exampleURLs: [
-          "amperfy://x-callback-url/setOfflineMode?offlineMode=1",
+          "musik://x-callback-url/setOfflineMode?offlineMode=1",
         ],
         action: "setOfflineMode",
         parameters: [
@@ -665,8 +665,8 @@ public class IntentManager {
         name: "RateCurrentlyPlayingSong",
         description: "Rate the currently playing song.",
         exampleURLs: [
-          "amperfy://x-callback-url/rateCurrentlyPlayingSong?rating=0",
-          "amperfy://x-callback-url/rateCurrentlyPlayingSong?rating=5",
+          "musik://x-callback-url/rateCurrentlyPlayingSong?rating=0",
+          "musik://x-callback-url/rateCurrentlyPlayingSong?rating=5",
         ],
         action: "rateCurrentlyPlayingSong",
         parameters: [
@@ -737,8 +737,8 @@ public class IntentManager {
         name: "FavoriteCurrentlyPlayingSong",
         description: "Mark the currently playing song as favorite.",
         exampleURLs: [
-          "amperfy://x-callback-url/favoriteCurrentlyPlayingSong?favorite=0",
-          "amperfy://x-callback-url/favoriteCurrentlyPlayingSong?favorite=1",
+          "musik://x-callback-url/favoriteCurrentlyPlayingSong?favorite=0",
+          "musik://x-callback-url/favoriteCurrentlyPlayingSong?favorite=1",
         ],
         action: "favoriteCurrentlyPlayingSong",
         parameters: [
