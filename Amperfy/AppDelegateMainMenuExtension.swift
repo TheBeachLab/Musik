@@ -274,7 +274,7 @@ extension AppDelegate {
       }),
     ]
 
-    let section4 = [
+    let section4 = !MusikFeatures.arePodcastsAvailable ? [] : [
       UIAction(
         title: "Switch Music/Podcast mode",
         image: player.playerMode == .music ? .musicalNotes : .podcast
@@ -284,6 +284,7 @@ extension AppDelegate {
     ]
 
     let sections: [[UIMenuElement]] = [section1, section2, section3, section4]
+      .filter { !$0.isEmpty }
 
     return sections.reduce([]) { result, section in
       result + [UIMenu(options: .displayInline)] + section
@@ -365,7 +366,7 @@ extension AppDelegate {
         children: [deactivate]
       )
     } else {
-      let endOfTrack = UIAction(title: "End of Song or Podcast Episode", image: nil, handler: { _ in
+      let endOfTrack = UIAction(title: "End of Song", image: nil, handler: { _ in
         self.player.isShouldPauseAfterFinishedPlaying = true
         refreshCB?()
       })

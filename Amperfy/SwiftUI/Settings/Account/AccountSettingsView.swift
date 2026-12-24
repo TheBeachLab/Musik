@@ -212,10 +212,12 @@ struct AccountSettingsView: View {
               title: "Newest Songs",
               isOn: $settings.isAutoCacheLatestSongs
             )
-            SettingsCheckBoxRow(
-              title: "Newest Podcast Episodes",
-              isOn: $settings.isAutoCacheLatestPodcastEpisodes
-            )
+            if MusikFeatures.arePodcastsAvailable {
+              SettingsCheckBoxRow(
+                title: "Newest Podcast Episodes",
+                isOn: $settings.isAutoCacheLatestPodcastEpisodes
+              )
+            }
           }, header: "Auto Cache")
 
           SettingsSection(

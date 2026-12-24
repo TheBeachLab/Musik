@@ -1936,6 +1936,26 @@ public class LibraryStorage: PlayableFileCachable {
     return foundPlaylistItems ?? [PlaylistItemMO]()
   }
 
+  /// How many of the songs each playlist of the account holds. Playlists without any of them are
+  /// left out; a song that is in a playlist twice counts once.
+  public func getSongCountsInPlaylists(
+    of songs: [Song],
+    for account: Account
+  )
+    -> [NSManagedObjectID: Int] {
+    let fetchRequest = PlaylistItemMO.fetchRequest()
+    fetchRequest.predicate = NSPredicate(
+      format: "%K == %@ AND %K IN %@",
+      #keyPath(PlaylistItemMO.playlist.account),
+      account.managedObject.objectID,
+      #keyPath(PlaylistItemMO.playable),
+      songs.map { $0.managedObject.objectID }
+    )
+    let items = (try? context.fetch(fetchRequest)) ?? []
+    return Dictionary(grouping: items) { $0.playlist.objectID }
+      .mapValues { Set($0.map { $0.playable.objectID }).count }
+  }
+
   public func getAllPlaylistItemOrphans() -> [PlaylistItem] {
     let fetchRequest = PlaylistItemMO.playlistOrderSortedFetchRequest
     fetchRequest.predicate = getFetchPredicateForOrphanedPlaylistItems()

@@ -46,6 +46,11 @@ class PlaylistSelectorVC: SingleSnapshotFetchedResultsTableViewController<Playli
 
   let itemsToAdd: [Song]
   private var selectedPlaylits = [Playlist: [Song]]()
+  /// how many of the songs to add each playlist already holds
+  private var songCountsInPlaylists = [NSManagedObjectID: Int]()
+  private lazy var differentSongsToAddCount = Set(itemsToAdd.map { $0.managedObject.objectID })
+    .count
+  private var playlistsSyncTask: Task<(), Never>?
 
   private var fetchedResultsController: PlaylistSelectorFetchedResultsController!
   private var sortType: PlaylistSortType = .name
@@ -66,18 +71,20 @@ class PlaylistSelectorVC: SingleSnapshotFetchedResultsTableViewController<Playli
 
   override func createDiffableDataSource() -> BasicUITableViewDiffableDataSource {
     let source =
-      PlaylistsSelectorDiffableDataSource(tableView: tableView) { tableView, indexPath, objectID -> UITableViewCell? in
-        guard let object = try? self.appDelegate.storage.main.context
+      PlaylistsSelectorDiffableDataSource(tableView: tableView) { [
+        weak self
+      ] tableView, indexPath, objectID -> UITableViewCell? in
+        guard let self, let object = try? appDelegate.storage.main.context
           .existingObject(with: objectID),
           let playlistMO = object as? PlaylistMO
         else {
           return UITableViewCell()
         }
         let playlist = Playlist(
-          library: self.appDelegate.storage.main.library,
+          library: appDelegate.storage.main.library,
           managedObject: playlistMO
         )
-        return self.createCell(tableView, forRowAt: indexPath, playlist: playlist)
+        return createCell(tableView, forRowAt: indexPath, playlist: playlist)
       }
     return source
   }
@@ -93,6 +100,7 @@ class PlaylistSelectorVC: SingleSnapshotFetchedResultsTableViewController<Playli
         "Add \(itemsToAdd.count) Songs to Playlist" : "Add to Playlist"
     )
 
+    songCountsInPlaylists = getSongCountsInPlaylists()
     change(sortType: appDelegate.storage.settings.user.playlistsSortSetting)
 
     configureSearchController(placeholder: "Search in \"Playlists\"")
@@ -163,12 +171,38 @@ class PlaylistSelectorVC: SingleSnapshotFetchedResultsTableViewController<Playli
     super.viewIsAppearing(animated)
     updateRightBarButtonItems()
     guard appDelegate.storage.settings.user.isOnlineMode else { return }
-    Task { @MainActor in do {
-      try await self.appDelegate.getMeta(self.account.info).librarySyncer
-        .syncDownPlaylistsWithoutSongs()
-    } catch {
-      self.appDelegate.eventLogger.report(topic: "Playlists Sync", error: error)
-    }}
+    playlistsSyncTask?.cancel()
+    playlistsSyncTask = Task { @MainActor [weak self] in
+      guard let account = self?.account, let appDelegate = self?.appDelegate else { return }
+      do {
+        try await appDelegate.getMeta(account.info).librarySyncer.syncDownPlaylistsWithSongs(
+          of: account,
+          in: appDelegate.storage.main.library,
+          onPlaylistSynced: { self?.refreshMarks() }
+        )
+      } catch {
+        guard !Task.isCancelled else { return }
+        appDelegate.eventLogger.report(topic: "Playlists Sync", error: error)
+      }
+    }
+  }
+
+  override func viewDidDisappear(_ animated: Bool) {
+    super.viewDidDisappear(animated)
+    playlistsSyncTask?.cancel()
+  }
+
+  private func getSongCountsInPlaylists() -> [NSManagedObjectID: Int] {
+    appDelegate.storage.main.library.getSongCountsInPlaylists(of: itemsToAdd, for: account)
+  }
+
+  private func refreshMarks() {
+    let songCounts = getSongCountsInPlaylists()
+    guard songCounts != songCountsInPlaylists, let diffableDataSource else { return }
+    songCountsInPlaylists = songCounts
+    var snapshot = diffableDataSource.snapshot()
+    snapshot.reconfigureItems(snapshot.itemIdentifiers)
+    diffableDataSource.apply(snapshot, animatingDifferences: false)
   }
 
   func updateRightBarButtonItems() {
@@ -235,10 +269,11 @@ class PlaylistSelectorVC: SingleSnapshotFetchedResultsTableViewController<Playli
     let sortByName = UIAction(
       title: "Name",
       image: sortType == .name ? .check : nil,
-      handler: { _ in
-        self.change(sortType: .name)
-        self.updateSearchResults(for: self.searchController)
-        self.appDelegate.notificationHandler.post(
+      handler: { [weak self] _ in
+        guard let self else { return }
+        change(sortType: .name)
+        updateSearchResults(for: searchController)
+        appDelegate.notificationHandler.post(
           name: .fetchControllerSortChanged,
           object: nil,
           userInfo: nil
@@ -248,10 +283,11 @@ class PlaylistSelectorVC: SingleSnapshotFetchedResultsTableViewController<Playli
     let sortByLastTimePlayed = UIAction(
       title: "Last time played",
       image: sortType == .lastPlayed ? .check : nil,
-      handler: { _ in
-        self.change(sortType: .lastPlayed)
-        self.updateSearchResults(for: self.searchController)
-        self.appDelegate.notificationHandler.post(
+      handler: { [weak self] _ in
+        guard let self else { return }
+        change(sortType: .lastPlayed)
+        updateSearchResults(for: searchController)
+        appDelegate.notificationHandler.post(
           name: .fetchControllerSortChanged,
           object: nil,
           userInfo: nil
@@ -261,10 +297,11 @@ class PlaylistSelectorVC: SingleSnapshotFetchedResultsTableViewController<Playli
     let sortByChangeDate = UIAction(
       title: "Change date",
       image: sortType == .lastChanged ? .check : nil,
-      handler: { _ in
-        self.change(sortType: .lastChanged)
-        self.updateSearchResults(for: self.searchController)
-        self.appDelegate.notificationHandler.post(
+      handler: { [weak self] _ in
+        guard let self else { return }
+        change(sortType: .lastChanged)
+        updateSearchResults(for: searchController)
+        appDelegate.notificationHandler.post(
           name: .fetchControllerSortChanged,
           object: nil,
           userInfo: nil
@@ -274,10 +311,11 @@ class PlaylistSelectorVC: SingleSnapshotFetchedResultsTableViewController<Playli
     let sortByDuration = UIAction(
       title: "Duration",
       image: sortType == .duration ? .check : nil,
-      handler: { _ in
-        self.change(sortType: .duration)
-        self.updateSearchResults(for: self.searchController)
-        self.appDelegate.notificationHandler.post(
+      handler: { [weak self] _ in
+        guard let self else { return }
+        change(sortType: .duration)
+        updateSearchResults(for: searchController)
+        appDelegate.notificationHandler.post(
           name: .fetchControllerSortChanged,
           object: nil,
           userInfo: nil
@@ -305,6 +343,10 @@ class PlaylistSelectorVC: SingleSnapshotFetchedResultsTableViewController<Playli
     -> UITableViewCell {
     let cell: PlaylistTableCell = dequeueCell(for: tableView, at: indexPath)
     cell.display(playlist: playlist, rootView: nil)
+    cell.displayMark(
+      songCount: songCountsInPlaylists[playlist.managedObject.objectID] ?? 0,
+      ofSongsToAdd: differentSongsToAddCount
+    )
 
     if selectMode == .multi {
       let isMarked = (selectedPlaylits[playlist] != nil)

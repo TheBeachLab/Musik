@@ -114,7 +114,8 @@ class SsPlaylistSongsParserDelegate: SsSongParserDelegate {
         playlistChanged = true
       }
       if playlistChanged {
-        playlist.updateChangeDate()
+        // the first download of its songs does not change the playlist
+        if !items.isEmpty { playlist.updateChangeDate() }
         playlist.updateArtworkItems()
       }
       playlist.isCached = isCollectionCached

@@ -149,6 +149,7 @@ public class AmperKit {
     ))
 
     let playerData = storage.main.library.getPlayerData()
+    playerData.removePodcastsIfUnavailable()
     let queueHandler = PlayQueueHandler(playerData: playerData)
     let curPlayer = AudioPlayer(
       coreData: playerData,

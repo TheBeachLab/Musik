@@ -44,8 +44,6 @@ extension PlayerMode {
     switch type {
     case .music:
       return .music
-    case .podcast:
-      return .podcast
     }
   }
 }
@@ -57,23 +55,19 @@ extension PlayableContainerTypeAppEnum {
       return .artist
     case "song":
       return .song
-    case "podcastEpisode":
-      return .podcastEpisode
     case "playlist":
       return .playlist
     case "album":
       return .album
     case "genre":
       return .genre
-    case "podcast":
-      return .podcast
     default:
       return nil
     }
   }
 
   public static var allCasesDescription: String {
-    "artist, song, podcastEpisode, playlist, album, genre, podcast"
+    "artist, song, playlist, album, genre"
   }
 }
 
@@ -834,6 +828,14 @@ public class IntentManager {
       message: "Request details:\n \(playMediaIntent.description)\n\(mediaSearch.description)"
     )
 
+    switch mediaSearch.mediaType {
+    case .podcastEpisode, .podcastPlaylist, .podcastShow, .podcastStation:
+      // rather nothing than a song with a similar name
+      return nil
+    default:
+      break
+    }
+
     var result: AmperfyMediaIntentItemResult?
     let playableContainerType = PlayableContainerTypeAppEnum
       .fromINMediaItemType(type: mediaSearch.mediaType)
@@ -841,14 +843,12 @@ public class IntentManager {
       mediaSearch.mediaType == .music {
       // media type is provided by user
       // "play music" => mediaType: 18
-      // "play podcasts" => mediaType: 6
       // "play song <blub> by <artist>" => mediaType: 1; mediaName: blub; artistNames: artist
       // "play song <blub>" => mediaType: 1; mediaName: blub; artistNames: -
       // "play album <blub>" => mediaType: 2; mediaName: blub; artistNames: -
       // "play artist <blub>" => mediaType: 3; mediaName: blub; artistNames: -
       // "play <Rock>" => mediaType: 4; mediaName: -; artistNames: -; genreNames: Rock
       // "play playlist <blub>" => mediaType: 5; mediaName: blub; artistNames: -
-      // "play podcast <blub>" => mediaType: 6; mediaName: blub; artistNames: -
       // "play radio <blub>" => mediaType: 16; mediaName: blub; artistNames: -
       if mediaSearch.mediaType == .music {
         os_log("Play Music", log: self.log, type: .info)
@@ -865,24 +865,6 @@ public class IntentManager {
             artwork: nil
           )
         )
-      } else if mediaSearch.mediaType == .podcastShow ||
-        mediaSearch.mediaType == .podcastEpisode ||
-        mediaSearch.mediaType == .podcastStation ||
-        mediaSearch.mediaType == .podcastPlaylist {
-        os_log("Play Podcasts", log: self.log, type: .info)
-        let playableElements = library.getNewestPodcastEpisode(for: account, count: 1)
-        if !playableElements.isEmpty {
-          result = AmperfyMediaIntentItemResult(
-            playableElements: playableElements,
-            item: INMediaItem(
-              identifier: nil,
-              title: playableElements[0].title,
-              type: INMediaItemType.podcastEpisode,
-              artwork: nil,
-              artist: playableElements[0].creatorName
-            )
-          )
-        }
       } else if mediaSearch.mediaName == nil,
                 mediaSearch.mediaType == .musicStation || mediaSearch.mediaType == .radioStation ||
                 mediaSearch.mediaType == .station {
@@ -1018,24 +1000,6 @@ public class IntentManager {
           }
         }
         if result == nil {
-          os_log("Search implicitly in podcasts: <%s>", log: self.log, type: .info, mediaName)
-          if let playableContainer = getPlayableContainer(
-            searchTerm: mediaName,
-            searchCategory: .podcast,
-            account: account
-          ) {
-            result = AmperfyMediaIntentItemResult(
-              playableContainer: playableContainer,
-              item: INMediaItem(
-                identifier: nil,
-                title: playableContainer.name,
-                type: INMediaItemType.podcastShow,
-                artwork: nil
-              )
-            )
-          }
-        }
-        if result == nil {
           os_log("Search implicitly in albums: <%s>", log: self.log, type: .info, mediaName)
           if let playableContainer = getPlayableContainer(
             searchTerm: mediaName,
@@ -1087,30 +1051,6 @@ public class IntentManager {
                 type: INMediaItemType.radioStation,
                 artwork: nil,
                 artist: nil
-              )
-            )
-          }
-        }
-        if result == nil {
-          os_log(
-            "Search implicitly in podcastEpisodes: <%s>",
-            log: self.log,
-            type: .info,
-            mediaName
-          )
-          if let playableContainer = getPlayableContainer(
-            searchTerm: mediaName,
-            searchCategory: .podcastEpisode,
-            account: account
-          ) {
-            result = AmperfyMediaIntentItemResult(
-              playableContainer: playableContainer,
-              item: INMediaItem(
-                identifier: nil,
-                title: playableContainer.name,
-                type: INMediaItemType.podcastEpisode,
-                artwork: nil,
-                artist: playableContainer.subtitle
               )
             )
           }
@@ -1197,11 +1137,6 @@ public class IntentManager {
         search: searchTerm
       )
       .first
-    case .podcastEpisode:
-      playableContainer = FuzzySearcher.findBestMatch(
-        in: library.getPodcastEpisodes(for: account),
-        search: searchTerm
-      ).first
     case .playlist:
       playableContainer = FuzzySearcher
         .findBestMatch(in: library.getPlaylists(for: account), search: searchTerm).first
@@ -1214,12 +1149,6 @@ public class IntentManager {
     case .genre:
       playableContainer = FuzzySearcher.findBestMatch(
         in: library.getGenres(for: account),
-        search: searchTerm
-      )
-      .first
-    case .podcast:
-      playableContainer = FuzzySearcher.findBestMatch(
-        in: library.getPodcasts(for: account),
         search: searchTerm
       )
       .first
@@ -1275,8 +1204,6 @@ public class IntentManager {
       case .none:
         break // do nothing
       }
-    case .podcastEpisode:
-      playableContainer = library.getPodcastEpisode(for: account, id: id)
     case .playlist:
       playableContainer = library.getPlaylist(for: account, id: id)
     case .album:
@@ -1290,8 +1217,6 @@ public class IntentManager {
       case .none:
         break // do nothing
       }
-    case .podcast:
-      playableContainer = library.getPodcast(for: account, id: id)
     case .radio:
       playableContainer = library.getRadio(for: account, id: id)
     }
@@ -1414,16 +1339,12 @@ extension PlayableContainerTypeAppEnum {
       return "artist"
     case .song:
       return "song"
-    case .podcastEpisode:
-      return "podcastEpisode"
     case .playlist:
       return "playlist"
     case .album:
       return "album"
     case .genre:
       return "genre"
-    case .podcast:
-      return "podcast"
     case .radio:
       return "radio"
     }
@@ -1445,12 +1366,8 @@ extension PlayableContainerTypeAppEnum {
       return .genre
     case .playlist:
       return .playlist
-    case .podcastShow:
-      return .podcast
-    case .podcastEpisode:
-      return .podcastEpisode
-    case .podcastPlaylist:
-      return .podcast
+    case .podcastEpisode, .podcastPlaylist, .podcastShow, .podcastStation:
+      return nil
     case .musicStation:
       return .radio
     case .audioBook:
@@ -1463,8 +1380,6 @@ extension PlayableContainerTypeAppEnum {
       return nil
     case .musicVideo:
       return nil
-    case .podcastStation:
-      return .podcast
     case .radioStation:
       return .radio
     case .station:

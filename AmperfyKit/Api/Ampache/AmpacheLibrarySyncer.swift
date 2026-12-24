@@ -1120,39 +1120,42 @@ class AmpacheLibrarySyncer: CommonLibrarySyncer, LibrarySyncer {
 
     os_log("Playlist \"%s\": Parse songs start", log: self.log, type: .info, playlist.name)
     let playlistObjectId = playlist.managedObject.objectID
-    try await storage.async.perform { asyncCompanion in
-      let accountAsync = asyncCompanion.library.getAccount(managedObjectId: self.accountObjectId)
-      let playlistAsync = Playlist(
-        library: asyncCompanion.library,
-        managedObject: asyncCompanion.context.object(with: playlistObjectId) as! PlaylistMO
-      )
+    // the songs may be written at the same moment by the sync of an album or of all songs
+    try await AlbumSyncCoalescer.syncExclusively {
+      try await self.storage.async.perform { asyncCompanion in
+        let accountAsync = asyncCompanion.library.getAccount(managedObjectId: self.accountObjectId)
+        let playlistAsync = Playlist(
+          library: asyncCompanion.library,
+          managedObject: asyncCompanion.context.object(with: playlistObjectId) as! PlaylistMO
+        )
 
-      let idParserDelegate = IDsParserDelegate(performanceMonitor: self.performanceMonitor)
-      try self.parse(
-        response: response,
-        delegate: idParserDelegate,
-        isThrowingErrorsAllowed: false
-      )
-      let prefetch = asyncCompanion.library.getElements(
-        account: accountAsync,
-        prefetchIDs: idParserDelegate.prefetchIDs
-      )
+        let idParserDelegate = IDsParserDelegate(performanceMonitor: self.performanceMonitor)
+        try self.parse(
+          response: response,
+          delegate: idParserDelegate,
+          isThrowingErrorsAllowed: false
+        )
+        let prefetch = asyncCompanion.library.getElements(
+          account: accountAsync,
+          prefetchIDs: idParserDelegate.prefetchIDs
+        )
 
-      let parserDelegate = PlaylistSongsParserDelegate(
-        performanceMonitor: self.performanceMonitor,
-        playlist: playlistAsync, prefetch: prefetch, account: accountAsync,
-        library: asyncCompanion.library
-      )
-      try self.parse(response: response, delegate: parserDelegate)
-      playlistAsync.isCached = parserDelegate.isCollectionCached
-      playlistAsync.remoteDuration = parserDelegate.collectionDuration
-      os_log(
-        "Playlist \"%s\": Parse songs (%i) done",
-        log: self.log,
-        type: .info,
-        playlistAsync.name,
-        parserDelegate.parsedCount
-      )
+        let parserDelegate = PlaylistSongsParserDelegate(
+          performanceMonitor: self.performanceMonitor,
+          playlist: playlistAsync, prefetch: prefetch, account: accountAsync,
+          library: asyncCompanion.library
+        )
+        try self.parse(response: response, delegate: parserDelegate)
+        playlistAsync.isCached = parserDelegate.isCollectionCached
+        playlistAsync.remoteDuration = parserDelegate.collectionDuration
+        os_log(
+          "Playlist \"%s\": Parse songs (%i) done",
+          log: self.log,
+          type: .info,
+          playlistAsync.name,
+          parserDelegate.parsedCount
+        )
+      }
     }
   }
 

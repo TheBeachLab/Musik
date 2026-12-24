@@ -19,6 +19,7 @@
 //  along with this program.  If not, see <http://www.gnu.org/licenses/>.
 //
 
+import AmperfyKit
 import OSLog
 import UIKit
 
@@ -41,6 +42,10 @@ enum KeyboardCommands: CaseIterable {
   case shuffle
   case musicPodcastMode
   case openClosePlayer
+
+  static var available: [KeyboardCommands] {
+    allCases.filter { $0 != .musicPodcastMode || MusikFeatures.arePodcastsAvailable }
+  }
 
   var name: String {
     switch self {
@@ -85,7 +90,7 @@ enum KeyboardCommands: CaseIterable {
   }
 
   static func isA(cmd: KeyboardCommand) -> KeyboardCommands? {
-    for cmdEnum in Self.allCases {
+    for cmdEnum in Self.available {
       if cmdEnum.asCommand == cmd {
         return cmdEnum
       }
@@ -107,7 +112,7 @@ extension AppDelegate {
   }
 
   open override var keyCommands: [UIKeyCommand]? {
-    KeyboardCommands.allCases.map { cmd in
+    KeyboardCommands.available.map { cmd in
       cmd.asUIKeyCommand(action: #selector(handleKeyCommand(sender:)))
     }
   }

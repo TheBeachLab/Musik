@@ -34,10 +34,7 @@ class SwipeActionSettingsTest: XCTestCase {
     XCTAssertEqual(defaults.leading, [.appendContextQueue, .insertContextQueue, .addToPlaylist])
     XCTAssertEqual(
       defaults.trailing,
-      [
-        .appendUserQueue, .insertUserQueue, .appendPodcastQueue, .insertPodcastQueue, .download,
-        .deleteOnServer,
-      ]
+      [.appendUserQueue, .insertUserQueue, .download, .deleteOnServer]
     )
   }
 

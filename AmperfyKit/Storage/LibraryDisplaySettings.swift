@@ -44,6 +44,10 @@ public enum LibraryDisplayType: Int, CaseIterable, Sendable {
   case recentAlbums = 13
   case radios = 14
 
+  nonisolated var isAvailable: Bool {
+    self != .podcasts || MusikFeatures.arePodcastsAvailable
+  }
+
   public static func createByDisplayName(name: String) -> LibraryDisplayType? {
     .allCases.first {
       $0.displayName == name
@@ -182,7 +186,8 @@ public struct LibraryDisplaySettings: Sendable, Codable {
   /// Keeps the order arranged by the user; types missing in `order` (e.g. new ones) are appended.
   public init(order: [LibraryDisplayType], inUse: Set<LibraryDisplayType>) {
     self.order = order.completingOrder(with: LibraryDisplayType.allCases)
-    self.inUseTypes = inUse
+      .filter { $0.isAvailable }
+    self.inUseTypes = inUse.filter { $0.isAvailable }
   }
 
   public static var defaultSettings: LibraryDisplaySettings {

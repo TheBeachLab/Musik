@@ -44,6 +44,10 @@ class PlaylistTableCell: BasicTableCell {
         .themePreference,
       container: playlist
     )
+    infoLabel.accessibilityLabel = nil
+    infoLabel.adjustsFontSizeToFitWidth = false
+    infoLabel.attributedText = nil
+    infoLabel.textColor = .secondaryLabel
     infoLabel.text = playlist.info(
       for: playlist.account?.apiType.asServerApiType,
       details: DetailInfoType(type: .short, settings: appDelegate.storage.settings)
@@ -51,5 +55,47 @@ class PlaylistTableCell: BasicTableCell {
     infoLabel.textAlignment = (traitCollection.horizontalSizeClass == .regular) ? .right : .left
     accessoryType = .disclosureIndicator
     backgroundColor = .systemBackground
+  }
+
+  /// Shows that the playlist already holds songs that are about to be added.
+  /// To be called after `display`.
+  func displayMark(songCount: Int, ofSongsToAdd songsToAddCount: Int) {
+    guard songCount > 0 else { return }
+    let color = appDelegate.storage.settings.accounts.getSetting(playlist?.account?.info).read
+      .themePreference.asColor
+    let text = songCount >= songsToAddCount ?
+      "Already added" : "\(songCount) of \(songsToAddCount) already added"
+    // the wide layout has room for the mark or the number of songs, not for both
+    let isWide = traitCollection.horizontalSizeClass == .regular
+    let details = isWide ? nil : infoLabel.text
+    infoLabel.adjustsFontSizeToFitWidth = isWide
+    infoLabel.minimumScaleFactor = isWide ? 0.7 : 0
+    let font: UIFont = infoLabel.font
+
+    let mark = NSMutableAttributedString()
+    if let image = UIImage(
+      systemName: songCount >= songsToAddCount ? "checkmark.circle.fill" : "checkmark.circle",
+      withConfiguration: UIImage.SymbolConfiguration(font: font)
+    ) {
+      mark.append(NSAttributedString(attachment: NSTextAttachment(
+        image: image.withTintColor(color, renderingMode: .alwaysOriginal)
+      )))
+      mark.append(NSAttributedString(string: " "))
+    }
+    mark.append(NSAttributedString(
+      string: text,
+      attributes: [.foregroundColor: UIColor.label]
+    ))
+    if let details, !details.isEmpty {
+      mark.append(NSAttributedString(
+        string: " \u{2022} \(details)",
+        attributes: [.foregroundColor: UIColor.secondaryLabel]
+      ))
+    }
+    mark.addAttribute(.font, value: font, range: NSRange(location: 0, length: mark.length))
+    let textAlignment = infoLabel.textAlignment
+    infoLabel.attributedText = mark
+    infoLabel.textAlignment = textAlignment
+    infoLabel.accessibilityLabel = [text, details].compactMap { $0 }.joined(separator: ", ")
   }
 }

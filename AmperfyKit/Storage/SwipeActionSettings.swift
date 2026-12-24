@@ -39,6 +39,11 @@ public enum SwipeActionType: Int, CaseIterable, Sendable, Codable {
   case favorite = 11
   case deleteOnServer = 100
 
+  var isAvailable: Bool {
+    (self != .insertPodcastQueue && self != .appendPodcastQueue) ||
+      MusikFeatures.arePodcastsAvailable
+  }
+
   public var displayName: String {
     switch self {
     case .insertUserQueue:
@@ -154,7 +159,11 @@ public struct SwipeActionSettings: Sendable, Codable {
   public init(leading: [SwipeActionType], trailing: [SwipeActionType]) {
     let notUsedSet = Set(SwipeActionType.allCases).subtracting(Set(leading))
       .subtracting(Set(trailing))
-    self.combined = [leading, trailing, Array(notUsedSet)]
+    self.combined = Self.onlyAvailable([leading, trailing, Array(notUsedSet)])
+  }
+
+  private static func onlyAvailable(_ actions: [[SwipeActionType]]) -> [[SwipeActionType]] {
+    actions.map { $0.filter { $0.isAvailable } }
   }
 
   // Explicit Codable conformance to ensure stable schema
@@ -168,14 +177,14 @@ public struct SwipeActionSettings: Sendable, Codable {
     let decodedCombined = try container.decode([[SwipeActionType]].self, forKey: .combined)
     // Ensure we always have exactly three buckets: leading, trailing, notUsed
     if decodedCombined.count >= 3 {
-      self.combined = decodedCombined
+      self.combined = Self.onlyAvailable(decodedCombined)
     } else if decodedCombined.count == 2 {
       // If older data without notUsed, compute it
       let leading = decodedCombined[0]
       let trailing = decodedCombined[1]
       let notUsedSet = Set(SwipeActionType.allCases).subtracting(Set(leading))
         .subtracting(Set(trailing))
-      self.combined = [leading, trailing, Array(notUsedSet)]
+      self.combined = Self.onlyAvailable([leading, trailing, Array(notUsedSet)])
     } else {
       // Fallback to defaults if data is malformed
       self = SwipeActionSettings.defaultSettings

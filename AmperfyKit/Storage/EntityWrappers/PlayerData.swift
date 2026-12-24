@@ -523,6 +523,14 @@ extension PlayerData: PlayerQueuesPersistent {
     userQueuePlaylistInternal.removeAllItems()
   }
 
+  /// Podcasts that an earlier version left in the queue could not be removed by hand any more.
+  func removePodcastsIfUnavailable() {
+    guard !MusikFeatures.arePodcastsAvailable,
+          podcastItemCount > 0 || playerMode == .podcast else { return }
+    podcastPlaylist.removeAllItems()
+    setPlayerMode(.music)
+  }
+
   func removeAllItems() {
     setCurrentIndex(0)
     setUserQueuPlayingInternal(false)

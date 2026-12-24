@@ -24,11 +24,9 @@ import Foundation
 
 enum PlaybackModeAppEnum: Int, AppEnum {
   case music = 0
-  case podcast = 1
 
   static let typeDisplayRepresentation = TypeDisplayRepresentation(name: "Playback Mode")
   static let caseDisplayRepresentations: [Self: DisplayRepresentation] = [
     .music: DisplayRepresentation(title: "Music"),
-    .podcast: DisplayRepresentation(title: "Podcast"),
   ]
 }

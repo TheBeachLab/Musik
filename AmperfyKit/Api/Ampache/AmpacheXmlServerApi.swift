@@ -103,6 +103,7 @@ final class AmpacheXmlServerApi: URLCleanser, Sendable {
   }
 
   public func requestServerPodcastSupport() async throws -> Bool {
+    guard MusikFeatures.arePodcastsAvailable else { return false }
     let _ = try await reauthenticate()
     var isPodcastSupported = false
     if let serverApi = serverApiVersion.wrappedValue, let serverApiInt = Int(serverApi) {

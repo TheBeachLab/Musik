@@ -240,6 +240,44 @@ extension LibrarySyncer {
     // only for servers whose syncer supports it
     false
   }
+
+  /// The list of playlists and then the songs of each, so that the device knows which songs are in
+  /// which playlist. Those with another number of songs than on the server come first.
+  /// Ends early when its task is cancelled or two playlists in a row fail; the first failure is
+  /// thrown at the end.
+  @MainActor
+  public func syncDownPlaylistsWithSongs(
+    of account: Account,
+    in library: LibraryStorage,
+    onPlaylistSynced: () -> ()
+  ) async throws {
+    try await syncDownPlaylistsWithoutSongs()
+    let playlists = library.getPlaylists(for: account)
+      .filter { !$0.id.isEmpty && !$0.isSmartPlaylist }
+    let isIncomplete = { (playlist: Playlist) in
+      playlist.managedObject.songCount != playlist.managedObject.remoteSongCount
+    }
+    let ids = (playlists.filter(isIncomplete) + playlists.filter { !isIncomplete($0) })
+      .map { $0.id }
+    var firstError: Error?
+    var failuresInARow = 0
+    for id in ids {
+      guard !Task.isCancelled else { return }
+      // the playlist may be gone meanwhile
+      guard let playlist = library.getPlaylist(for: account, id: id) else { continue }
+      do {
+        try await syncDown(playlist: playlist)
+        failuresInARow = 0
+        onPlaylistSynced()
+      } catch {
+        firstError = firstError ?? error
+        failuresInARow += 1
+        // most likely the server cannot be reached
+        if failuresInARow == 2 { break }
+      }
+    }
+    if let firstError { throw firstError }
+  }
 }
 
 // MARK: - AbstractBackgroundLibrarySyncer

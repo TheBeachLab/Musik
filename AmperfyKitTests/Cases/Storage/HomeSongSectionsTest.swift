@@ -62,14 +62,15 @@ final class HomeSongSectionsTest: XCTestCase {
   }
 
   func testEditorOfOlderAccountListsEverySectionOnce() throws {
-    let order: [HomeSection] = [.podcasts, .radios, .newestAlbums]
+    let order: [HomeSection] = [.randomGenres, .radios, .newestAlbums]
     let setting = try settingsOfOlderVersion(order: order)
     XCTAssertEqual(
       Array(setting.homeSectionOrder.prefix(5)),
       [.recentlyPlayedSongs, .newestSongs] + order
     )
-    XCTAssertEqual(setting.homeSectionOrder.count, HomeSection.allCases.count)
-    XCTAssertEqual(Set(setting.homeSectionOrder), Set(HomeSection.allCases))
+    let sections = HomeSection.allCases.filter { $0.isAvailable }
+    XCTAssertEqual(setting.homeSectionOrder.count, sections.count)
+    XCTAssertEqual(Set(setting.homeSectionOrder), Set(sections))
   }
 
   func testSongSectionsTheUserHidStayHidden() throws {

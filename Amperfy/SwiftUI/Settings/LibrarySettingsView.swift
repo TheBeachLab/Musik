@@ -160,11 +160,13 @@ struct LibrarySettingsView: View {
           SettingsRow(title: "Songs") {
             SecondaryText(songCount.description)
           }
-          SettingsRow(title: "Podcasts") {
-            SecondaryText(podcastCount.description)
-          }
-          SettingsRow(title: "Podcast Episodes") {
-            SecondaryText(podcastEpisodeCount.description)
+          if MusikFeatures.arePodcastsAvailable {
+            SettingsRow(title: "Podcasts") {
+              SecondaryText(podcastCount.description)
+            }
+            SettingsRow(title: "Podcast Episodes") {
+              SecondaryText(podcastEpisodeCount.description)
+            }
           }
           SettingsRow(title: "Initial Sync") {
             SecondaryText(
@@ -194,8 +196,10 @@ struct LibrarySettingsView: View {
           }
 
           SettingsRow(title: "Cached Songs") { SecondaryText(cachedSongCount.description) }
-          SettingsRow(title: "Cached Podcast Episodes") {
-            SecondaryText(cachedPodcastEpisodesCount.description)
+          if MusikFeatures.arePodcastsAvailable {
+            SettingsRow(title: "Cached Podcast Episodes") {
+              SecondaryText(cachedPodcastEpisodesCount.description)
+            }
           }
           SettingsRow(title: "Complete Cache Size") {
             SecondaryText(completeCacheSize.description)
@@ -245,7 +249,7 @@ struct LibrarySettingsView: View {
             }
 
             SettingsButtonRow(
-              title: "Delete downloaded songs and podcast episodes",
+              title: "Delete downloaded songs",
               actionType: .destructive
             ) {
               isShowDeleteCacheAlert = true
@@ -253,7 +257,7 @@ struct LibrarySettingsView: View {
               Alert(
                 title: Text("Delete Cache"),
                 message: Text(
-                  "Are you sure you want to delete this account’s downloaded songs and podcast episodes?"
+                  "Are you sure you want to delete this account’s downloaded songs?"
                 ),
                 primaryButton: .destructive(Text("Delete")) {
                   appDelegate.player.stop()

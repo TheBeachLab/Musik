@@ -16,7 +16,7 @@ Musik is an iOS/iPadOS/macOS app written in Swift to interact with a [Navidrome]
 - Multi account
 - Offline mode
 - Gapless playback for appropriate media file formats
-- Music, Podcast and Radio support
+- Music and Radio support (the podcasts of Amperfy are left out)
 - Siri play media command, Siri Shortcuts and App Intents
 - Equalizer
 - Replay gain

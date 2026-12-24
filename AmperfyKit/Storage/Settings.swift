@@ -344,7 +344,7 @@ public struct AccountSetting: Sendable, Codable {
   // ordered visible Home Sections
   private var _homeSections: [HomeSection] = HomeSection.defaultValue
   public var homeSections: [HomeSection] {
-    get { addingSongSections(to: _homeSections) }
+    get { addingSongSections(to: _homeSections).filter { $0.isAvailable } }
     set {
       _homeSections = newValue
       _hasSongSections = true
@@ -366,6 +366,7 @@ public struct AccountSetting: Sendable, Codable {
     get {
       addingSongSections(to: _homeSectionOrder ?? _homeSections)
         .completingOrder(with: HomeSection.allCases)
+        .filter { $0.isAvailable }
     }
     set {
       _homeSectionOrder = newValue

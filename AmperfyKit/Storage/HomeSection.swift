@@ -62,6 +62,10 @@ public enum HomeSection: Int, Sendable, CaseIterable, Codable {
     }
   }
 
+  var isAvailable: Bool {
+    (self != .podcasts && self != .newestPodcastEpisodes) || MusikFeatures.arePodcastsAvailable
+  }
+
   public static func create(fromTitle: String) -> HomeSection? {
     allCases.first(where: { $0.title == fromTitle })
   }

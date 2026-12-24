@@ -28,12 +28,18 @@ import XCTest
 @MainActor
 private final class MOCK_RecordingLibrarySyncer: LibrarySyncer {
   private let note: (String) -> ()
+  /// whether the download of the playlist with this id fails
+  var isDownloadFailing: (String) -> Bool = { _ in false }
 
   init(note: @escaping (String) -> ()) {
     self.note = note
   }
 
-  func syncDown(playlist: Playlist) async throws { note("down \(playlist.id)") }
+  func syncDown(playlist: Playlist) async throws {
+    note("down \(playlist.id)")
+    if isDownloadFailing(playlist.id) { throw URLError(.timedOut) }
+  }
+
   func syncUpload(playlistToUpdateName playlist: Playlist) async throws {
     note("name \(playlist.id)")
   }
@@ -164,6 +170,7 @@ final class LibrarySyncerProxyPlaylistTest: XCTestCase {
   private var store: PlaylistAdditionStore!
   private var network: MOCK_SwitchableNetworkMonitor!
   private var remote: MOCK_PlaylistAdditionRemote!
+  private var recorder: MOCK_RecordingLibrarySyncer!
   private var backendApi: MOCK_SyncerBackendApi!
   private var coordinator: PlaylistAdditionsCoordinator!
   private var proxy: LibrarySyncerProxy!
@@ -188,9 +195,8 @@ final class LibrarySyncerProxyPlaylistTest: XCTestCase {
     store = PlaylistAdditionStore(fileURL: directory.appendingPathComponent("additions.json"))
     network = MOCK_SwitchableNetworkMonitor(isConnectedToNetwork: false)
     remote = MOCK_PlaylistAdditionRemote()
-    backendApi = MOCK_SyncerBackendApi(
-      syncer: MOCK_RecordingLibrarySyncer { [remote] in remote!.note($0) }
-    )
+    recorder = MOCK_RecordingLibrarySyncer { [remote] in remote!.note($0) }
+    backendApi = MOCK_SyncerBackendApi(syncer: recorder)
     coordinator = PlaylistAdditionsCoordinator(
       account: account,
       storage: storage,
@@ -234,6 +240,87 @@ final class LibrarySyncerProxyPlaylistTest: XCTestCase {
     network.isConnectedToNetwork = true
     try await proxy.syncDown(playlist: playlist)
     XCTAssertEqual(remote.calls, [.add(playlistId: "p1", songIds: ["5"]), .other("down p1")])
+  }
+
+  /// The playlists whose songs were asked for, in that order.
+  private var allDownloads: [String] {
+    remote.calls.compactMap {
+      guard case let .other(note) = $0, note.hasPrefix("down ") else { return nil }
+      return String(note.dropFirst("down ".count))
+    }
+  }
+
+  /// Those of them that are not from the seed.
+  private var downloads: [String] { allDownloads.filter { $0.hasPrefix("p") } }
+
+  func testSongsOfAllPlaylistsComeDownThoseWithAnotherNumberFirst() async throws {
+    network.isConnectedToNetwork = true
+    playlist.remoteSongCount = 1
+    let grown = library.createPlaylist(account: account)
+    grown.id = "p2"
+    grown.remoteSongCount = 3
+    let notOnServer = library.createPlaylist(account: account)
+    notOnServer.name = "Third"
+
+    var syncedCount = 0
+    try await proxy.syncDownPlaylistsWithSongs(of: account, in: library) { syncedCount += 1 }
+
+    XCTAssertEqual(downloads, ["p2", "p1"])
+    XCTAssertFalse(remote.calls.contains(.other("down ")))
+    XCTAssertGreaterThanOrEqual(syncedCount, 2)
+  }
+
+  func testSmartPlaylistsStayOutOfTheDownload() async throws {
+    network.isConnectedToNetwork = true
+    let smart = library.createPlaylist(account: account)
+    smart.id = "\(Playlist.smartPlaylistIdPrefix)1"
+    try await proxy.syncDownPlaylistsWithSongs(of: account, in: library) {}
+    XCTAssertTrue(allDownloads.contains("p1"))
+    XCTAssertFalse(allDownloads.contains(smart.id))
+  }
+
+  func testAPlaylistThatFailsDoesNotStopTheOthers() async throws {
+    network.isConnectedToNetwork = true
+    playlist.remoteSongCount = 1
+    let failing = library.createPlaylist(account: account)
+    failing.id = "p2"
+    failing.remoteSongCount = 3
+    recorder.isDownloadFailing = { $0 == "p2" }
+    do {
+      try await proxy.syncDownPlaylistsWithSongs(of: account, in: library) {}
+      XCTFail("the failure is reported")
+    } catch {
+      XCTAssertEqual((error as? URLError)?.code, .timedOut)
+    }
+    XCTAssertEqual(downloads, ["p2", "p1"])
+  }
+
+  func testDownloadOfAllPlaylistsEndsAfterTwoFailuresInARow() async throws {
+    network.isConnectedToNetwork = true
+    for id in ["p2", "p3"] {
+      library.createPlaylist(account: account).id = id
+    }
+    recorder.isDownloadFailing = { _ in true }
+    do {
+      try await proxy.syncDownPlaylistsWithSongs(of: account, in: library) {}
+      XCTFail("the failure is reported")
+    } catch {}
+    XCTAssertEqual(allDownloads.count, 2)
+  }
+
+  func testDownloadOfAllPlaylistsEndsWhenCancelled() async throws {
+    network.isConnectedToNetwork = true
+    let other = library.createPlaylist(account: account)
+    other.id = "p2"
+    var syncedCount = 0
+    let task = Task { @MainActor in
+      try await self.proxy.syncDownPlaylistsWithSongs(of: self.account, in: self.library) {
+        syncedCount += 1
+        withUnsafeCurrentTask { $0?.cancel() }
+      }
+    }
+    try await task.value
+    XCTAssertEqual(syncedCount, 1)
   }
 
   func testReorderSendsTheEntriesFirst() async throws {

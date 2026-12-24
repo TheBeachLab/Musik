@@ -435,6 +435,7 @@ final class SubsonicServerApi: URLCleanser, Sendable {
   }
 
   public func requestServerPodcastSupport() async throws -> Bool {
+    guard MusikFeatures.arePodcastsAvailable else { return false }
     let _ = try await determineApiVersionToUse()
     var isPodcastSupported = false
     if let serverApi = serverApiVersion.wrappedValue {

@@ -23,24 +23,21 @@ import AppIntents
 import Foundation
 
 enum PlayableContainerTypeAppEnum: Int, AppEnum {
-  case artist
-  case song
-  case podcastEpisode
-  case playlist
-  case album
-  case genre
-  case podcast
-  case radio
+  // The numbers are those of Amperfy, where 2 and 6 are podcast episodes and podcasts
+  case artist = 0
+  case song = 1
+  case playlist = 3
+  case album = 4
+  case genre = 5
+  case radio = 7
 
   static let typeDisplayRepresentation = TypeDisplayRepresentation(name: "Playable Container Type")
   static let caseDisplayRepresentations: [Self: DisplayRepresentation] = [
     .artist: "Artist",
     .song: "Song",
-    .podcastEpisode: "Podcast Episode",
     .playlist: "Playlist",
     .album: "Album",
     .genre: "Genre",
-    .podcast: "Podcast",
     .radio: "Radio",
   ]
 }

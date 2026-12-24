@@ -29,8 +29,6 @@ extension PlaybackModeAppEnum {
     switch self {
     case .music:
       return AmperfyImage.musicalNotes.asImage
-    case .podcast:
-      return AmperfyImage.podcast.asImage
     }
   }
 
@@ -38,8 +36,6 @@ extension PlaybackModeAppEnum {
     switch self {
     case .music:
       return "Continue Music playback."
-    case .podcast:
-      return "Continue Podcast playback."
     }
   }
 }

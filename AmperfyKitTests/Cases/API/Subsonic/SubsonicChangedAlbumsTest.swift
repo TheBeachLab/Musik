@@ -128,6 +128,37 @@ final class SubsonicChangedAlbumsTest: XCTestCase {
       .sorted()
   }
 
+  /// Two writes at once would both create a song that the device does not know yet.
+  func testSongsOfAPlaylistWaitForAnotherWriteOfSongs() async throws {
+    let playlist = library.createPlaylist(account: account)
+    playlist.id = "p1"
+    library.saveContext()
+    StubURLProtocol.respond { _ in
+      .success(.init(status: 200, body: Data("""
+      <?xml version="1.0" encoding="UTF-8"?>
+      <subsonic-response xmlns="http://subsonic.org/restapi" status="ok" version="1.16.1">
+      <playlist id="p1" name="p1" songCount="1"><entry id="n1" title="n1" size="1"/></playlist>
+      </subsonic-response>
+      """.utf8)))
+    }
+    let otherWrite = MOCK_GatedAlbumSyncOperation()
+    let otherTask = Task { @MainActor in
+      try await AlbumSyncCoalescer.syncExclusively { try await otherWrite.run() }
+    }
+    while otherWrite.runCount == 0 { await Task.yield() }
+    let download = Task { @MainActor in try await self.syncer.syncDown(playlist: playlist) }
+    while StubURLProtocol.requests.isEmpty { try await Task.sleep(for: .milliseconds(10)) }
+    try await Task.sleep(for: .milliseconds(300))
+    context.refreshAllObjects()
+    XCTAssertEqual(playlist.playables.count, 0)
+
+    otherWrite.openGate()
+    try await otherTask.value
+    try await download.value
+    context.refreshAllObjects()
+    XCTAssertEqual(playlist.playables.map(\.id), ["n1"])
+  }
+
   func testOnlyAlbumsWithAnotherNumberOfSongsAreFetched() async throws {
     let same = createAlbum("same", songIds: ["s1", "s2"])
     let grown = createAlbum("grown", songIds: ["g1"])

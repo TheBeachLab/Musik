@@ -19,6 +19,7 @@
 //  along with this program.  If not, see <http://www.gnu.org/licenses/>.
 //
 
+import AmperfyKit
 import Foundation
 
 @MainActor
@@ -47,6 +48,8 @@ class WelcomePopupPresenter: NSObject {
   }
 
   private func displayNotificationAuthorization() {
+    // there are only notifications about podcast episodes
+    guard MusikFeatures.arePodcastsAvailable else { return }
     Task { @MainActor in
       let hasAuthorizationNotBeenAskedYet = await self.appDelegate.localNotificationManager
         .hasAuthorizationNotBeenAskedYet()

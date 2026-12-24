@@ -207,6 +207,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
   }
 
   func scheduleAppRefresh() {
+    // the refresh only looks for new podcast episodes
+    guard MusikFeatures.arePodcastsAvailable else { return }
     let request = BGAppRefreshTaskRequest(identifier: Self.refreshTaskId)
     request.earliestBeginDate = Date(timeIntervalSinceNow: 45 * 60) // Refresh after 45 minutes.
     do {

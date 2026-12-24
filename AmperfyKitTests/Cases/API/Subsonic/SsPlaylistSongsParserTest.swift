@@ -44,6 +44,25 @@ class SsPlaylistSongsParserTest: AbstractSsParserTest {
     )
   }
 
+  func testFirstDownloadOfTheSongsIsNoChange() {
+    // known from the list of playlists, a new name would be a change
+    playlist.name = "kokos"
+    playlist.changeDate = nil
+    testParsing()
+    XCTAssertEqual(playlist.playables.count, 6)
+    XCTAssertNil(playlist.changeDate)
+  }
+
+  func testOtherSongsThanBeforeAreAChange() {
+    let song = library.createSong(account: account)
+    song.id = "before"
+    playlist.append(playable: song)
+    createdSongCount = 1
+    playlist.changeDate = nil
+    testParsing()
+    XCTAssertNotNil(playlist.changeDate)
+  }
+
   func testPlaylistContainsBeforeLessSongsThenAfter() {
     for i in 1 ... 3 {
       let song = library.createSong(account: account)

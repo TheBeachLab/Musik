@@ -95,7 +95,7 @@ struct PlayerSettingsView: View {
               isOn: $settings.isPlayerAutoCachePlayedItems
             )
           },
-          footer: "Played tracks (songs and podcast episodes) are cached automatically. The next \(PlayerDownloadPreparationHandler.preDownloadCount) tracks are downloaded in advance."
+          footer: "Played songs are cached automatically. The next \(PlayerDownloadPreparationHandler.preDownloadCount) tracks are downloaded in advance."
         )
 
         SettingsSection(
